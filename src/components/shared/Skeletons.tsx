@@ -61,11 +61,11 @@ export const SkeletonBar = ({ width = '100%', height = 14, radius = '6px', tone 
 
 // ─── Homepage ────────────────────────────────────────────────────────────────
 
-// Artist grid: same columns and 5:6 → 4:5 slabs as ArtistGridItem.
+// Artist grid: same columns and square slabs as ArtistGridItem.
 export const ArtistGridSkeleton = ({ count = 8 }: { count?: number }) => (
   <SkeletonRoot label="Loading artists" sx={artistGridStyles.grid}>
     {Array.from({ length: count }, (_, i) => (
-      <Slab key={i} aspectRatio="5 / 6" mobileAspectRatio="4 / 5" />
+      <Slab key={i} aspectRatio="1" />
     ))}
   </SkeletonRoot>
 );

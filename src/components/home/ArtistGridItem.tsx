@@ -43,7 +43,7 @@ const ArtistGridItem = ({ artistData, eager, event, density = 'comfortable' }: A
     ? '(max-width: 600px) calc(33vw - 16px), 180px'
     : isBanner
       ? '(max-width: 720px) calc(100vw - 36px), (max-width: 1100px) calc(50vw - 40px), calc(33vw - 40px)'
-      : '(max-width: 720px) calc(50vw - 24px), (max-width: 1100px) calc(33vw - 40px), calc(25vw - 40px)';
+      : '(max-width: 720px) calc(50vw - 24px), 300px';
 
   const badge = event && !isDense ? (
     <GlowPill variant="onArt">
@@ -67,8 +67,7 @@ const ArtistGridItem = ({ artistData, eager, event, density = 'comfortable' }: A
       <Slab
         src={src}
         alt={name}
-        aspectRatio={isDense ? '1' : isBanner ? '16 / 9' : '5 / 6'}
-        mobileAspectRatio={isDense || isBanner ? undefined : '4 / 5'}
+        aspectRatio={isBanner ? '16 / 9' : '1'}
         size={isDense ? 'sm' : 'md'}
         captionSize={isDense ? 'sm' : 'md'}
         title={name}

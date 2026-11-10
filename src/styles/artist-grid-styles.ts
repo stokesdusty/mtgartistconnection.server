@@ -1,7 +1,7 @@
 import { SxProps, Theme } from '@mui/material';
 import { vault, vaultMedia } from './design-tokens';
 
-// Grid: 4 → 3 (≤1100) → 2 (≤720), 12px gap on mobile.
+// Grid: as many ≥220px squares as fit; ≥150px at ≤720 (2 across on phones).
 // Dense packs small squares; Banner shows wide 16:9 slabs.
 export const artistGridStyles: Record<string, SxProps<Theme>> = {
   link: {
@@ -14,11 +14,9 @@ export const artistGridStyles: Record<string, SxProps<Theme>> = {
   },
   grid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-    gap: '20px',
-    '@media (max-width: 1100px)': { gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' },
-    '@media (max-width: 720px)': { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' },
-    [vaultMedia.mobile]: { gap: '12px' },
+    gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+    gap: '16px',
+    '@media (max-width: 720px)': { gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '10px' },
   },
   gridDense: {
     display: 'grid',

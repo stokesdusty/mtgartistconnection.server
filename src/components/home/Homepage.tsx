@@ -668,7 +668,7 @@ const Homepage = () => {
           {setFilter && setArtistsLoading ? (
             // Selected set's artist list is in flight — placeholders, not "no matches"
             Array.from({ length: 8 }).map((_, i) => (
-              <Slab key={i} aspectRatio="5 / 6" mobileAspectRatio="4 / 5" />
+              <Slab key={i} aspectRatio="1" />
             ))
           ) : setNotIndexed ? (
             <EmptyState

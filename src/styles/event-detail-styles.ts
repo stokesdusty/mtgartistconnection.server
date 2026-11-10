@@ -6,7 +6,7 @@ const focusRing = {
   '&:focus-visible': { outline: `2px solid ${vault.accent}`, outlineOffset: 2 },
 };
 
-// Hero stacks the info panel under the title here; grid drops to 2 columns.
+// Hero stacks the info panel under the title here; grids drop to 2 columns on phones.
 const narrow = '@media (max-width: 720px)';
 
 export const eventDetailStyles: Record<string, SystemStyleObject<Theme>> = {
@@ -228,10 +228,9 @@ export const eventDetailStyles: Record<string, SystemStyleObject<Theme>> = {
   },
   grid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-    gap: '20px',
-    [vaultMedia.tablet]: { gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' },
-    [narrow]: { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '12px' },
+    gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+    gap: '16px',
+    [narrow]: { gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '10px' },
   },
   artistLink: {
     display: 'block',

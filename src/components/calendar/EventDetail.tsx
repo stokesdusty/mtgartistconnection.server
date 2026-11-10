@@ -144,7 +144,7 @@ const EventDetail = () => {
         <Box sx={styles.artistsSection}>
           <Box sx={styles.grid}>
             {Array.from({ length: 8 }, (_, i) => (
-              <Slab key={i} aspectRatio="5 / 6" mobileAspectRatio="4 / 5" />
+              <Slab key={i} aspectRatio="1" />
             ))}
           </Box>
         </Box>
@@ -299,7 +299,7 @@ const EventDetail = () => {
           {artistLoading && artistsWithImages.length === 0 ? (
             <Box sx={styles.grid} aria-busy="true">
               {Array.from({ length: 4 }, (_, i) => (
-                <Slab key={i} aspectRatio="5 / 6" mobileAspectRatio="4 / 5" />
+                <Slab key={i} aspectRatio="1" />
               ))}
             </Box>
           ) : artistError ? (
@@ -317,13 +317,12 @@ const EventDetail = () => {
                     <Slab
                       src={artist.filename ? `${MEDIA_BASE_URL}/grid/${artist.filename}.jpg` : undefined}
                       alt={artist.name}
-                      aspectRatio="5 / 6"
-                      mobileAspectRatio="4 / 5"
+                      aspectRatio="1"
                       title={artist.name}
                       interactive
                       imgProps={{
                         srcSet: `${MEDIA_BASE_URL}/grid/${artist.filename}.jpg 300w`,
-                        sizes: '(max-width: 720px) calc(50vw - 24px), (max-width: 1100px) calc(33vw - 40px), calc(25vw - 40px)',
+                        sizes: '(max-width: 720px) calc(50vw - 24px), 300px',
                         width: 300,
                         height: 300,
                       }}
