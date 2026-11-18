@@ -4,7 +4,7 @@ import { Navigate, Link } from 'react-router-dom';
 import { useQuery } from '@apollo/client';
 import { Box } from '@mui/material';
 import { RootState } from '../../store/store';
-import { GET_CLICK_STATS, GET_TOP_ARTISTS_BY_CLICKS, GET_CLICK_TIMESERIES, GET_PAGE_VIEW_COUNT, GET_PAGE_VIEW_TIMESERIES, GET_TOP_PAGES_BY_VIEWS } from '../graphql/queries';
+import { GET_CLICK_STATS, GET_TOP_ARTISTS_BY_CLICKS, GET_CLICK_TIMESERIES, GET_PAGE_VIEW_COUNT, GET_PAGE_VIEW_TIMESERIES, GET_TOP_PAGES_BY_VIEWS, GET_UNIQUE_VISITORS_BY_MONTH } from '../graphql/queries';
 import { analyticsStyles as styles } from '../../styles/analytics-styles';
 import MonoLabel from '../shared/MonoLabel';
 import SegmentedControl, { SegmentOption } from '../shared/SegmentedControl';
@@ -14,6 +14,12 @@ type Range = 'today' | '7d' | '30d' | '90d' | 'all';
 interface ClickStat { key: string; count: number; }
 interface TopArtist { artistName: string; artistId: string | null; count: number; }
 interface TimeseriesPoint { date: string; count: number; }
+interface MonthlyVisitors { month: string; uniqueVisitors: number; pageViews: number; }
+
+function formatMonth(month: string): string {
+    const [y, m] = month.split('-').map(Number);
+    return new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(new Date(Date.UTC(y, m - 1, 1)));
+}
 
 const RANGES: { label: string; value: Range }[] = [
     { label: 'Today', value: 'today' },
@@ -308,7 +314,15 @@ export default function AnalyticsDashboard() {
         ...queryOptions,
     });
 
+    // Monthly by nature, so it ignores the range switch.
+    const { data: visitorsData, loading: visitorsLoading } = useQuery(GET_UNIQUE_VISITORS_BY_MONTH, {
+        variables: { months: 12 },
+        ...queryOptions,
+    });
+
     if (!isAdmin) return <Navigate to="/" replace />;
+
+    const monthlyVisitors: MonthlyVisitors[] = [...(visitorsData?.uniqueVisitorsByMonth ?? [])].reverse();
 
     const vendorStats: ClickStat[]         = vendorData?.clickStats ?? [];
     const platformStats: ClickStat[]       = platformData?.clickStats ?? [];
@@ -371,8 +385,40 @@ export default function AnalyticsDashboard() {
                         loading={timeseriesLoading}
                     />
 
+                    <Panel
+                        title="Unique visitors by month"
+                        note="Distinct browsers per Pacific calendar month, via an anonymous id (hashed IP + user agent) that resets monthly. No cookies; counts start from when tracking was added."
+                    >
+                        {visitorsLoading ? (
+                            <Box sx={styles.noData}>Loading…</Box>
+                        ) : monthlyVisitors.length === 0 ? (
+                            <Box sx={styles.noData}>No data</Box>
+                        ) : (
+                            <Box component="table" sx={styles.table}>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Month</th>
+                                        <th scope="col" className="num">Unique visitors</th>
+                                        <th scope="col" className="num">Page loads</th>
+                                        <th scope="col" className="num">Loads / visitor</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {monthlyVisitors.map(({ month, uniqueVisitors, pageViews }) => (
+                                        <tr key={month}>
+                                            <td>{formatMonth(month)}</td>
+                                            <td className="num">{uniqueVisitors.toLocaleString()}</td>
+                                            <td className="num">{pageViews.toLocaleString()}</td>
+                                            <td className="num">{uniqueVisitors ? (pageViews / uniqueVisitors).toFixed(1) : '—'}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </Box>
+                        )}
+                    </Panel>
+
                     <Box sx={styles.threeUp}>
-                        <BarList title="Top pages by loads"     stats={topPages}      loading={topPagesLoading} />
+                        <BarList title="Top pages by loads"    stats={topPages}      loading={topPagesLoading} />
                         <BarList title="Price clicks by vendor" stats={vendorStats}   loading={vendorLoading} />
                         <BarList title="Outbound by platform"   stats={platformStats} loading={platformLoading} />
                     </Box>

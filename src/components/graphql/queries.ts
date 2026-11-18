@@ -459,6 +459,16 @@ export const GET_PAGE_VIEW_TIMESERIES = gql`
     }
 `;
 
+export const GET_UNIQUE_VISITORS_BY_MONTH = gql`
+    query uniqueVisitorsByMonth($months: Int) {
+        uniqueVisitorsByMonth(months: $months) {
+            month
+            uniqueVisitors
+            pageViews
+        }
+    }
+`;
+
 export const GET_TOP_PAGES_BY_VIEWS = gql`
     query topPagesByViews($range: String, $limit: Int) {
         topPagesByViews(range: $range, limit: $limit) {
