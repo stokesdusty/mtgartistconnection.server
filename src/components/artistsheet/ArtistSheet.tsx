@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { useQuery } from '@apollo/client';
+import { useMutation, useQuery } from '@apollo/client';
 import {
   Box,
   Button,
@@ -9,6 +9,7 @@ import {
 import Autocomplete from '@mui/material/Autocomplete';
 import { Plus, Printer, Trash, X } from '@phosphor-icons/react';
 import { GET_ARTIST_NAMES } from '../graphql/queries';
+import { LOG_ACTIVITY } from '../graphql/mutations';
 import { usePageTitle } from '../../hooks/usePageTitle';
 import { vault, vaultRadii } from '../../styles/design-tokens';
 import { artistSheetStyles as styles } from '../../styles/artist-sheet-styles';
@@ -81,6 +82,7 @@ const ArtistSheet = () => {
   const [color, setColor] = useState('');
 
   const { data } = useQuery(GET_ARTIST_NAMES);
+  const [logActivity] = useMutation(LOG_ACTIVITY);
 
   const artists: string[] = (data?.artistNames ?? [])
     .map((a: ArtistRecord) => a.name)
@@ -108,6 +110,7 @@ const ArtistSheet = () => {
 
   const handlePrint = () => {
     printArtistSheet(slots, header);
+    logActivity({ variables: { type: 'artist_sheet_printed' } }).catch(() => {});
   };
 
   const pages = paginateSlots(slots);

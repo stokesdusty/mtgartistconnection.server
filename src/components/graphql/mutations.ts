@@ -505,6 +505,14 @@ export const LOG_PAGE_VIEW = gql`
     }
 `;
 
+export const LOG_ACTIVITY = gql`
+    mutation logActivity($type: String!) {
+        logActivity(type: $type) {
+            success
+        }
+    }
+`;
+
 export const UPLOAD_NEWS_IMAGE = gql`
     mutation uploadNewsImage($base64Data: String!, $filename: String!, $contentType: String!) {
         uploadNewsImage(base64Data: $base64Data, filename: $filename, contentType: $contentType) {

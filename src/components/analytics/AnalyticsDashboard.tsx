@@ -4,7 +4,7 @@ import { Navigate, Link } from 'react-router-dom';
 import { useQuery } from '@apollo/client';
 import { Box } from '@mui/material';
 import { RootState } from '../../store/store';
-import { GET_CLICK_STATS, GET_TOP_ARTISTS_BY_CLICKS, GET_CLICK_TIMESERIES, GET_PAGE_VIEW_COUNT, GET_PAGE_VIEW_TIMESERIES, GET_TOP_PAGES_BY_VIEWS, GET_UNIQUE_VISITORS_BY_MONTH } from '../graphql/queries';
+import { GET_ACTIVITY_STATS, GET_CLICK_STATS, GET_TOP_ARTISTS_BY_CLICKS, GET_CLICK_TIMESERIES, GET_PAGE_VIEW_COUNT, GET_PAGE_VIEW_TIMESERIES, GET_TOP_PAGES_BY_VIEWS, GET_UNIQUE_VISITORS_BY_MONTH } from '../graphql/queries';
 import { analyticsStyles as styles } from '../../styles/analytics-styles';
 import MonoLabel from '../shared/MonoLabel';
 import SegmentedControl, { SegmentOption } from '../shared/SegmentedControl';
@@ -30,6 +30,32 @@ const RANGES: { label: string; value: Range }[] = [
 ];
 
 const RANGE_OPTIONS: SegmentOption<Range>[] = RANGES.map(({ label, value }) => ({ label, value }));
+
+// Keys returned by the activityStats query, in display order.
+const ACTIVITY_TILES: { key: string; label: string }[] = [
+    { key: 'email_sent',            label: 'Emails sent' },
+    { key: 'card_collected',        label: 'Cards collected' },
+    { key: 'artist_followed',       label: 'Artist follows' },
+    { key: 'signing_order_created', label: 'Tracker orders' },
+    { key: 'artist_sheet_printed',  label: 'Artist sheets' },
+    { key: 'random_flavor_visit',   label: 'Flavor text visits' },
+];
+
+const COLLECTION_FIELD_LABELS: Record<string, string> = {
+    signedNonfoil:   'Signed',
+    signedFoil:      'Signed foil',
+    wishlistSigned:  'Wishlist',
+    artistProof:     'Artist proof',
+    artistProofFoil: 'Artist proof foil',
+};
+
+const ORDER_KIND_LABELS: Record<string, string> = {
+    personal: 'Personal tracker',
+    group:    'Group order',
+};
+
+const relabel = (stats: ClickStat[], labels: Record<string, string>): ClickStat[] =>
+    stats.map(s => ({ ...s, key: labels[s.key] ?? s.key }));
 
 const PACIFIC_TZ = 'America/Los_Angeles';
 
@@ -314,6 +340,19 @@ export default function AnalyticsDashboard() {
         ...queryOptions,
     });
 
+    const { data: activityData, loading: activityLoading } = useQuery(GET_ACTIVITY_STATS, {
+        variables: { range: rangeVar },
+        ...queryOptions,
+    });
+    const { data: collectionData, loading: collectionLoading } = useQuery(GET_ACTIVITY_STATS, {
+        variables: { range: rangeVar, type: 'card_collected' },
+        ...queryOptions,
+    });
+    const { data: orderKindData, loading: orderKindLoading } = useQuery(GET_ACTIVITY_STATS, {
+        variables: { range: rangeVar, type: 'signing_order_created' },
+        ...queryOptions,
+    });
+
     // Monthly by nature, so it ignores the range switch.
     const { data: visitorsData, loading: visitorsLoading } = useQuery(GET_UNIQUE_VISITORS_BY_MONTH, {
         variables: { months: 12 },
@@ -338,6 +377,12 @@ export default function AnalyticsDashboard() {
     const topVendor           = vendorStats[0]?.key ?? '—';
     const topArtistName       = topArtists[0]?.artistName ?? '—';
     const tileValue = (loading: boolean, value: string) => (loading ? '—' : value);
+
+    const activityCounts: Record<string, number> = Object.fromEntries(
+        (activityData?.activityStats ?? []).map((s: ClickStat) => [s.key, s.count]),
+    );
+    const collectionStats = relabel(collectionData?.activityStats ?? [], COLLECTION_FIELD_LABELS);
+    const orderKindStats  = relabel(orderKindData?.activityStats ?? [], ORDER_KIND_LABELS);
 
     return (
         <Box sx={styles.page}>
@@ -369,6 +414,16 @@ export default function AnalyticsDashboard() {
                     <StatTile label="Price clicks"    value={tileValue(vendorLoading, compact(totalPriceClicks))} />
                     <StatTile label="Top vendor"      value={tileValue(vendorLoading, topVendor)} text />
                     <StatTile label="Top artist"      value={tileValue(artistLoading, topArtistName)} text />
+                </Box>
+
+                {/* User activity */}
+                <MonoLabel tone="accent" size={12} tracking="wide" sx={styles.sectionLabel}>
+                    User activity
+                </MonoLabel>
+                <Box sx={styles.activityTiles}>
+                    {ACTIVITY_TILES.map(({ key, label }) => (
+                        <StatTile key={key} label={label} value={tileValue(activityLoading, compact(activityCounts[key] ?? 0))} />
+                    ))}
                 </Box>
 
                 <Box sx={styles.stack}>
@@ -424,6 +479,11 @@ export default function AnalyticsDashboard() {
                     </Box>
 
                     <BarList title="Price clicks by placement · vendor" stats={placementStats} loading={placementLoading} />
+
+                    <Box sx={styles.twoUp}>
+                        <BarList title="Cards collected by type"   stats={collectionStats} loading={collectionLoading} />
+                        <BarList title="Tracker orders by kind"    stats={orderKindStats}  loading={orderKindLoading} />
+                    </Box>
 
                     <Panel title="Top artists by clicks">
                         {artistLoading ? (

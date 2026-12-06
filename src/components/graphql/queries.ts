@@ -478,6 +478,15 @@ export const GET_TOP_PAGES_BY_VIEWS = gql`
     }
 `;
 
+export const GET_ACTIVITY_STATS = gql`
+    query activityStats($range: String, $type: String) {
+        activityStats(range: $range, type: $type) {
+            key
+            count
+        }
+    }
+`;
+
 const SIGNING_REPORT_FIELDS = `
     id
     artistName

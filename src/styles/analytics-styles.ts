@@ -134,6 +134,26 @@ export const analyticsStyles: Record<string, SystemStyleObject<Theme>> = {
     gap: '20px',
     [vaultMedia.tablet]: { gridTemplateColumns: '1fr' },
   },
+  twoUp: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+    gap: '20px',
+    [vaultMedia.tablet]: { gridTemplateColumns: '1fr' },
+  },
+
+  // ─── User activity section ─────────────────────────────────────────────────
+  sectionLabel: {
+    display: 'block',
+    margin: '12px 0 12px',
+  },
+  activityTiles: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
+    gap: '12px',
+    marginBottom: '20px',
+    [vaultMedia.tablet]: { gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' },
+    [vaultMedia.mobile]: { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '8px' },
+  },
 
   // ─── Column chart ──────────────────────────────────────────────────────────
   chartWrap: {
