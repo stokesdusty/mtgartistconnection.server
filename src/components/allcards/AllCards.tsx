@@ -13,7 +13,6 @@ import { useNavigate, useSearchParams, Link as RouterLink } from "react-router-d
 import axios from "axios";
 import {
   Box,
-  Divider,
   FormControlLabel,
   Fab,
   IconButton,
@@ -1125,26 +1124,31 @@ const AllCards = () => {
               Log in to track signed cards, artist proofs and wishlists
             </Box>
           )}
+        </Box>
+        <Box sx={allCardsStyles.railSpacer} />
+        {/* Desktop: just the switch at the rail's end. Phones: a second row with sort + switch. */}
+        <Box sx={allCardsStyles.railControls}>
           <FilterChip
             icon={<ArrowsDownUp size={14} aria-hidden />}
             aria-haspopup="menu"
             aria-expanded={Boolean(sortMenuAnchor)}
+            aria-controls="all-cards-sort-menu"
             aria-label={`Sort: ${sortLabel}`}
             disabled={!cardData}
             onClick={(e) => setSortMenuAnchor(e.currentTarget)}
             sx={allCardsStyles.mobileOnly}
           >
-            Sort
+            {sortLabel}
+            <CaretDown size={11} weight="bold" aria-hidden />
           </FilterChip>
+          <FormControlLabel
+            labelPlacement="start"
+            label="Hide reprints"
+            disabled={!cardData}
+            sx={allCardsStyles.reprintsToggle}
+            control={<Switch checked={hideReprints} onChange={handleCheck} sx={allCardsStyles.switch} />}
+          />
         </Box>
-        <Box sx={allCardsStyles.railSpacer} />
-        <FormControlLabel
-          labelPlacement="start"
-          label="Hide reprints"
-          disabled={!cardData}
-          sx={allCardsStyles.reprintsToggle}
-          control={<Switch checked={hideReprints} onChange={handleCheck} sx={allCardsStyles.switch} />}
-        />
       </Box>
 
       <Menu
@@ -1164,14 +1168,6 @@ const AllCards = () => {
           Newest first
           {sortByNewest && <Check size={16} aria-hidden />}
         </MenuItem>
-        {/* On phones the switch lives here instead of the rail. */}
-        {isMobile && <Divider />}
-        {isMobile && (
-          <MenuItem onClick={handleCheck} sx={allCardsStyles.menuItem} role="menuitemcheckbox" aria-checked={hideReprints}>
-            Hide reprints
-            <Switch checked={hideReprints} tabIndex={-1} sx={allCardsStyles.switch} inputProps={{ 'aria-hidden': true, readOnly: true }} />
-          </MenuItem>
-        )}
       </Menu>
 
       <Box component="section" aria-label="Cards" sx={allCardsStyles.gridSection}>

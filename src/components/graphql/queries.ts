@@ -29,6 +29,7 @@ export const GET_ARTIST_FILTER_FLAGS = gql`
             location
             alternate_names
             filename
+            addedAt
         }
     }
 `;
@@ -445,8 +446,8 @@ export const GET_CLICK_TIMESERIES = gql`
 `;
 
 export const GET_PAGE_VIEW_COUNT = gql`
-    query pageViewCount($range: String) {
-        pageViewCount(range: $range)
+    query pageViewCount($range: String, $bots: Boolean) {
+        pageViewCount(range: $range, bots: $bots)
     }
 `;
 

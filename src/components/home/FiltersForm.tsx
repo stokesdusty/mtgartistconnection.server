@@ -24,10 +24,12 @@ export interface ScryfallSet {
 export type Locations = { US: string[]; Other: string[] };
 
 /** The boolean filters, keyed by their URL param. */
-export type ToggleKey = 'hasEvent' | 'sellsAps' | 'marksSig' | 'mountainMage';
+export type ToggleKey = 'hasEvent' | 'recent' | 'sellsAps' | 'marksSig' | 'mountainMage';
 
 export const TOGGLE_FILTERS: { key: ToggleKey; label: string; live?: boolean }[] = [
   { key: 'hasEvent', label: 'Signing soon', live: true },
+  // Sorts rather than narrows: newest artists first.
+  { key: 'recent', label: 'Recently added' },
   { key: 'sellsAps', label: 'Sells APs' },
   { key: 'marksSig', label: 'Marks Signature Service' },
   { key: 'mountainMage', label: 'Mountain Mage' },

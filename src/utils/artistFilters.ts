@@ -4,6 +4,13 @@ export interface ArtistFlag {
   location?: string;
   alternate_names?: string;
   filename?: string;
+  /** Epoch ms the artist was added to the site. */
+  addedAt?: number | null;
+}
+
+/** Newest first; artists without a timestamp go last. Returns a new array. */
+export function sortByRecentlyAdded<T extends Pick<ArtistFlag, 'addedAt'>>(artists: T[]): T[] {
+  return [...artists].sort((a, b) => (b.addedAt ?? -Infinity) - (a.addedAt ?? -Infinity));
 }
 
 export const FLAG_MARKSSIG     = 1 << 0;

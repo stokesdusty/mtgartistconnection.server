@@ -61,7 +61,7 @@ export const analyticsStyles: Record<string, SystemStyleObject<Theme>> = {
   // ─── Stat tiles ────────────────────────────────────────────────────────────
   tiles: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
+    gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
     gap: '12px',
     marginBottom: '20px',
     [vaultMedia.tablet]: { gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' },

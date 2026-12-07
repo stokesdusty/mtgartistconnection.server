@@ -331,6 +331,10 @@ export default function AnalyticsDashboard() {
         variables: { range: rangeVar },
         ...queryOptions,
     });
+    const { data: botPageViewCountData, loading: botPageViewCountLoading } = useQuery(GET_PAGE_VIEW_COUNT, {
+        variables: { range: rangeVar, bots: true },
+        ...queryOptions,
+    });
     const { data: pageViewTimeseriesData, loading: pageViewTimeseriesLoading } = useQuery(GET_PAGE_VIEW_TIMESERIES, {
         variables: { range: rangeVar },
         ...queryOptions,
@@ -374,6 +378,7 @@ export default function AnalyticsDashboard() {
     const totalPriceClicks    = vendorStats.reduce((s, r) => s + r.count, 0);
     const totalOutboundClicks = platformStats.reduce((s, r) => s + r.count, 0);
     const totalPageViews      = pageViewCountData?.pageViewCount ?? 0;
+    const totalBotPageViews   = botPageViewCountData?.pageViewCount ?? 0;
     const topVendor           = vendorStats[0]?.key ?? '—';
     const topArtistName       = topArtists[0]?.artistName ?? '—';
     const tileValue = (loading: boolean, value: string) => (loading ? '—' : value);
@@ -410,6 +415,7 @@ export default function AnalyticsDashboard() {
                 {/* Stat tiles */}
                 <Box sx={styles.tiles}>
                     <StatTile label="Page loads"      value={tileValue(pageViewCountLoading, compact(totalPageViews))} />
+                    <StatTile label="Bot page loads"  value={tileValue(botPageViewCountLoading, compact(totalBotPageViews))} />
                     <StatTile label="Outbound clicks" value={tileValue(platformLoading, compact(totalOutboundClicks))} />
                     <StatTile label="Price clicks"    value={tileValue(vendorLoading, compact(totalPriceClicks))} />
                     <StatTile label="Top vendor"      value={tileValue(vendorLoading, topVendor)} text />
@@ -429,7 +435,7 @@ export default function AnalyticsDashboard() {
                 <Box sx={styles.stack}>
                     <TimeseriesPanel
                         title="Daily page loads"
-                        note="Every page navigation on the site, logged first-party (independent of Google Analytics/cookie consent)."
+                        note="Every page navigation on the site, logged first-party (independent of Google Analytics/cookie consent). Known bots and crawlers are excluded here and in the other page-load stats; they're counted separately under Bot page loads. Loads from before bot filtering was added can't be classified and are included."
                         data={pageViewTimeseries}
                         loading={pageViewTimeseriesLoading}
                     />

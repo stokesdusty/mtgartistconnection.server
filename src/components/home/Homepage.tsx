@@ -25,7 +25,7 @@ import Fab from "@mui/material/Fab";
 import Fade from "@mui/material/Fade";
 import SwipeableDrawer from "@mui/material/SwipeableDrawer";
 import PageMeta from "../shared/PageMeta";
-import { filterArtists, ArtistFlag } from "../../utils/artistFilters";
+import { filterArtists, sortByRecentlyAdded, ArtistFlag } from "../../utils/artistFilters";
 
 // Display record returned by artistsPage (filename needed to render the card image).
 interface ArtistDisplay {
@@ -110,18 +110,27 @@ const Homepage = () => {
   const sellsApsFilter = searchParams.get('sellsAps') === 'true';
   const letterFilter = searchParams.get('letter') || '';
   const setFilter = searchParams.get('set') || '';
+  const recentSort = searchParams.get('recent') === 'true';
 
   const toggles = useMemo<Record<ToggleKey, boolean>>(() => ({
     hasEvent: hasUpcomingEventFilter,
+    recent: recentSort,
     sellsAps: sellsApsFilter,
     marksSig: marksSigServiceFilter,
     mountainMage: mountainMageFilter,
-  }), [hasUpcomingEventFilter, sellsApsFilter, marksSigServiceFilter, mountainMageFilter]);
+  }), [hasUpcomingEventFilter, recentSort, sellsApsFilter, marksSigServiceFilter, mountainMageFilter]);
 
-  // Whether any filter/search is active — the flags index already has everything
+  // Whether any filter/search/sort is active — the flags index already has everything
   // needed to render matches in this case, so pagination should not keep fetching.
   const hasActiveFilters = userSearch.length >= 2 || Boolean(locationFilter) || mountainMageFilter ||
-    marksSigServiceFilter || hasUpcomingEventFilter || sellsApsFilter || Boolean(letterFilter) || Boolean(setFilter);
+    marksSigServiceFilter || hasUpcomingEventFilter || sellsApsFilter || Boolean(letterFilter) || Boolean(setFilter) ||
+    recentSort;
+
+  // Recently-added renders from the full flags index, so it windows client-side
+  // (grown by the infinite-scroll sentinel) instead of mounting every tile at once.
+  const [recentLimit, setRecentLimit] = useState(PAGE_SIZE);
+  const searchKey = searchParams.toString();
+  useEffect(() => { setRecentLimit(PAGE_SIZE); }, [searchKey]);
 
   // Helper to update URL params
   const updateSearchParams = useCallback((key: string, value: string | boolean) => {
@@ -478,14 +487,30 @@ const Homepage = () => {
   // only renders as many cards as have been paginated in via infinite scroll.
   const filteredData = useMemo<Artist[]>(() => {
     if (hasActiveFilters) {
-      return matchingFlags
+      const ordered = recentSort ? sortByRecentlyAdded(matchingFlags) : matchingFlags;
+      return ordered
         .filter((a) => !!a.filename)
         .map((a) => ({ name: a.name, filename: a.filename as string, location: a.location, alternate_names: a.alternate_names }));
     }
     return matchingFlags
       .map((a) => ({ name: a.name, filename: filenameMap.get(a.name) ?? '', location: a.location, alternate_names: a.alternate_names }))
       .filter((a) => a.filename !== '');
-  }, [matchingFlags, filenameMap, hasActiveFilters]);
+  }, [matchingFlags, filenameMap, hasActiveFilters, recentSort]);
+
+  const visibleData = recentSort ? filteredData.slice(0, recentLimit) : filteredData;
+  const hasMoreRecent = recentSort && recentLimit < filteredData.length;
+
+  // Grow the recently-added window as the sentinel scrolls into view.
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel || !hasMoreRecent) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting) setRecentLimit((n) => n + PAGE_SIZE); },
+      { rootMargin: '300px' },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMoreRecent, recentLimit]);
 
   const artistCount = (allFlags.length || totalArtists).toLocaleString();
 
@@ -678,7 +703,7 @@ const Homepage = () => {
               sx={{ gridColumn: '1 / -1' }}
             />
           ) : filteredData.length > 0 ? (
-            filteredData.map((artist: Artist, index: number) => (
+            visibleData.map((artist: Artist, index: number) => (
               <ArtistGridItem
                 artistData={artist}
                 key={artist.name}

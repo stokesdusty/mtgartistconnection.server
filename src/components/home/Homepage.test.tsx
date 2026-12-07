@@ -35,7 +35,7 @@ describe('Homepage', () => {
         result: {
           data: {
             artistFilterFlags: [
-              { name: 'Test Artist', flags: 0, location: null, alternate_names: null, filename: 'test-artist' },
+              { name: 'Test Artist', flags: 0, location: null, alternate_names: null, filename: 'test-artist', addedAt: null },
             ],
           },
         },
@@ -77,8 +77,8 @@ describe('Homepage', () => {
         result: {
           data: {
             artistFilterFlags: [
-              { name: 'Alice Artist', flags: 0, location: null, alternate_names: null, filename: 'alice' },
-              { name: 'Zoe Artist', flags: 0, location: null, alternate_names: null, filename: 'zoe' },
+              { name: 'Alice Artist', flags: 0, location: null, alternate_names: null, filename: 'alice', addedAt: null },
+              { name: 'Zoe Artist', flags: 0, location: null, alternate_names: null, filename: 'zoe', addedAt: null },
             ],
           },
         },
@@ -129,9 +129,9 @@ describe('Homepage vault layout', () => {
       result: {
         data: {
           artistFilterFlags: [
-            { name: 'Alice Artist', flags: 0, location: 'Seattle, US', alternate_names: null, filename: 'alice' },
-            { name: 'Bob Artist', flags: 0, location: null, alternate_names: null, filename: 'bob' },
-            { name: 'Cara Artist', flags: 0, location: null, alternate_names: null, filename: 'cara' },
+            { name: 'Alice Artist', flags: 0, location: 'Seattle, US', alternate_names: null, filename: 'alice', addedAt: null },
+            { name: 'Bob Artist', flags: 0, location: null, alternate_names: null, filename: 'bob', addedAt: null },
+            { name: 'Cara Artist', flags: 0, location: null, alternate_names: null, filename: 'cara', addedAt: null },
           ],
         },
       },

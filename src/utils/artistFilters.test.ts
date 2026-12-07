@@ -1,4 +1,4 @@
-import { filterArtists, ArtistFlag, FLAG_MARKSSIG, FLAG_MOUNTAINMAGE, FLAG_ARTISTPROOFS } from './artistFilters';
+import { filterArtists, sortByRecentlyAdded, ArtistFlag, FLAG_MARKSSIG, FLAG_MOUNTAINMAGE, FLAG_ARTISTPROOFS } from './artistFilters';
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -337,5 +337,18 @@ describe('edge cases', () => {
     const input = [...artists];
     filterArtists(artists, { ...noFilters, locationFilter: 'Texas, US' });
     expect(artists).toHaveLength(input.length);
+  });
+});
+
+describe('sortByRecentlyAdded', () => {
+  it('orders newest first, puts missing timestamps last, and does not mutate input', () => {
+    const input: ArtistFlag[] = [
+      { name: 'Old', flags: 0, addedAt: 1000 },
+      { name: 'Unknown', flags: 0 },
+      { name: 'New', flags: 0, addedAt: 3000 },
+      { name: 'Mid', flags: 0, addedAt: 2000 },
+    ];
+    expect(sortByRecentlyAdded(input).map((a) => a.name)).toEqual(['New', 'Mid', 'Old', 'Unknown']);
+    expect(input[0].name).toBe('Old');
   });
 });

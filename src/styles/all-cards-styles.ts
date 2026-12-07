@@ -49,7 +49,9 @@ export const CARD_METRICS = {
 export const CARD_COL_MIN_WIDTH = 220;
 
 // Sticky filter rail height (also the sticky offset of the virtual list).
-export const RAIL_HEIGHT = { desktop: 58, mobile: 64 };
+// On phones the rail is two rows: chips (56) + sort/reprints (54) + borders.
+const RAIL_CHIPS_ROW_MOBILE = 56;
+export const RAIL_HEIGHT = { desktop: 58, mobile: 113 };
 
 export const allCardsStyles: Record<string, SystemStyleObject<Theme>> = {
   page: {
@@ -170,6 +172,10 @@ export const allCardsStyles: Record<string, SystemStyleObject<Theme>> = {
     borderTop: `1px solid ${vault.line}`,
     borderBottom: `1px solid ${vault.line}`,
     [vaultMedia.mobile]: {
+      // Two stacked rows: filter chips, then sort + hide reprints.
+      flexDirection: 'column',
+      alignItems: 'stretch',
+      gap: 0,
       height: RAIL_HEIGHT.mobile,
       padding: `0 ${vaultLayout.gutterMobile}`,
     },
@@ -182,7 +188,8 @@ export const allCardsStyles: Record<string, SystemStyleObject<Theme>> = {
     overflowX: 'auto',
     ...hideScrollbar,
     [vaultMedia.mobile]: {
-      flex: 1,
+      flex: 'none',
+      height: RAIL_CHIPS_ROW_MOBILE,
       // Let chips scroll edge to edge on phones.
       margin: `0 -${vaultLayout.gutterMobile}`,
       padding: `0 ${vaultLayout.gutterMobile}`,
@@ -210,12 +217,26 @@ export const allCardsStyles: Record<string, SystemStyleObject<Theme>> = {
     flex: 1,
     [vaultMedia.mobile]: { display: 'none' },
   },
+  railControls: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+    flex: 'none',
+    [vaultMedia.mobile]: {
+      flex: 1,
+      justifyContent: 'space-between',
+      borderTop: `1px solid ${vault.line}`,
+    },
+  },
   reprintsToggle: {
     margin: 0,
     gap: '10px',
     flex: 'none',
     '& .MuiFormControlLabel-label': { fontSize: 13, color: vault.muted },
-    [vaultMedia.mobile]: { display: 'none' },
+    [vaultMedia.mobile]: {
+      minHeight: vaultLayout.tapTarget,
+      '& .MuiFormControlLabel-label': { fontSize: 14, color: vault.fg },
+    },
   },
   switch: calendarStyles.switch,
 
