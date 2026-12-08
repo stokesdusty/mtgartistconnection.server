@@ -64,10 +64,14 @@ export const dashboardStyles: Record<string, SystemStyleObject<Theme>> = {
   // ─── Quick stats ───────────────────────────────────────────────────────────
   stats: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+    gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
     gap: '12px',
     margin: '36px 0 48px',
-    [vaultMedia.mobile]: { gap: '8px', margin: '28px 0 40px' },
+    [vaultMedia.mobile]: {
+      gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+      gap: '8px',
+      margin: '28px 0 40px',
+    },
   },
   stat: {
     ...panel,

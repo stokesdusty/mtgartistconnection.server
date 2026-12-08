@@ -87,3 +87,16 @@ export const eventHotelStay = (startDate: string, endDate: string, now: Date = n
   checkOut.setDate(checkOut.getDate() + 1);
   return { checkIn: start < today ? today : start, checkOut };
 };
+
+/**
+ * Events the user marked as attending that haven't ended yet, soonest first.
+ * Ids for deleted or unknown events are ignored.
+ */
+export const upcomingAttendingEvents = <T extends { id: string; startDate: string; endDate: string }>(
+  events: T[],
+  attendingIds: Set<string>,
+  now: Date = new Date(),
+): T[] =>
+  events
+    .filter((e) => attendingIds.has(e.id) && daysUntil(e.endDate, now) >= 0)
+    .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());

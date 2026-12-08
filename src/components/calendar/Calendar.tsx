@@ -24,6 +24,7 @@ import MonoLabel from "../shared/MonoLabel";
 import SegmentedControl, { SegmentOption } from "../shared/SegmentedControl";
 import { calendarStyles } from "../../styles/calendar-styles";
 import { homepageStyles } from "../../styles/homepage-styles";
+import { useAttendingEvents } from "../../hooks/useAttendingEvents";
 import PageMeta from "../shared/PageMeta";
 
 // Map of state codes to full state names
@@ -63,6 +64,8 @@ const Calendar = () => {
   const isLoggedIn = useSelector((state: RootState) => state.auth.isLoggedIn);
   // Only meaningful with a collection to read from, so ignored when logged out.
   const wishlistOnly = isLoggedIn && searchParams.get('wishlist') === '1';
+  const { attendingIds } = useAttendingEvents();
+  const goingOnly = isLoggedIn && searchParams.get('going') === '1';
 
   const { data, error, loading } = useQuery(GET_SIGNINGEVENTS);
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -313,11 +316,15 @@ const Calendar = () => {
       filtered = filtered.filter((eventData: any) => (wishlistCountByEvent[eventData.id] ?? 0) > 0);
     }
 
+    if (goingOnly) {
+      filtered = filtered.filter((eventData: any) => attendingIds.has(eventData.id));
+    }
+
     return filtered.sort(
       (a: any, b: any) =>
         new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
     );
-  }, [data, locationFilter, artistFilter, dateRangeFilter, eventArtistsMap, wishlistOnly, wishlistCountByEvent]);
+  }, [data, locationFilter, artistFilter, dateRangeFilter, eventArtistsMap, wishlistOnly, wishlistCountByEvent, goingOnly, attendingIds]);
 
   // Group by the month each event starts in ("October 2026")
   const monthGroups = useMemo(() => {
@@ -339,7 +346,7 @@ const Calendar = () => {
     return groups;
   }, [filteredAndSortedEvents]);
 
-  const hasFilters = Boolean(locationFilter || artistFilter || dateRangeFilter !== 'all' || wishlistOnly);
+  const hasFilters = Boolean(locationFilter || artistFilter || dateRangeFilter !== 'all' || wishlistOnly || goingOnly);
 
   const pageMeta = (
     <PageMeta
@@ -468,6 +475,21 @@ const Calendar = () => {
         {isLoggedIn && (
           <FormControlLabel
             labelPlacement="start"
+            label="Going only"
+            sx={calendarStyles.wishlistToggle}
+            control={
+              <Switch
+                checked={goingOnly}
+                onChange={(e) => updateFilter('going', e.target.checked ? '1' : '')}
+                sx={calendarStyles.switch}
+              />
+            }
+          />
+        )}
+
+        {isLoggedIn && (
+          <FormControlLabel
+            labelPlacement="start"
             label="My wishlist only"
             sx={calendarStyles.wishlistToggle}
             control={
@@ -498,6 +520,7 @@ const Calendar = () => {
                     props={eventData}
                     wishlistCount={wishlistCountByEvent[eventData.id] ?? 0}
                     artistNames={eventArtistsMap[eventData.id]}
+                    attending={attendingIds.has(eventData.id)}
                   />
                 ))}
               </Box>
@@ -505,7 +528,7 @@ const Calendar = () => {
           ))
         ) : hasFilters ? (
           <EmptyState
-            headline={`No events match${artistFilter ? ` for ${artistFilter}` : ''}${locationFilter ? ` in ${locationLabel(locationFilter)}` : ''}${dateRangeFilter !== 'all' ? ` ${dateRangeFilter.replace(/-/g, ' ')}` : ''}${wishlistOnly ? ' with wishlisted artists' : ''}`}
+            headline={`No events match${artistFilter ? ` for ${artistFilter}` : ''}${locationFilter ? ` in ${locationLabel(locationFilter)}` : ''}${dateRangeFilter !== 'all' ? ` ${dateRangeFilter.replace(/-/g, ' ')}` : ''}${wishlistOnly ? ' with wishlisted artists' : ''}${goingOnly ? ' that you\'re going to' : ''}`}
             body="Try broadening your filters."
             action={{ label: 'Clear filters', onClick: handleClearFilters }}
           />

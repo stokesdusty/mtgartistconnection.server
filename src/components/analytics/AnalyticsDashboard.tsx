@@ -4,7 +4,7 @@ import { Navigate, Link } from 'react-router-dom';
 import { useQuery } from '@apollo/client';
 import { Box } from '@mui/material';
 import { RootState } from '../../store/store';
-import { GET_ACTIVITY_STATS, GET_CLICK_STATS, GET_TOP_ARTISTS_BY_CLICKS, GET_CLICK_TIMESERIES, GET_PAGE_VIEW_COUNT, GET_PAGE_VIEW_TIMESERIES, GET_TOP_PAGES_BY_VIEWS, GET_UNIQUE_VISITORS_BY_MONTH } from '../graphql/queries';
+import { GET_ACTIVITY_STATS, GET_EVENT_ATTENDANCE_STATS, GET_CLICK_STATS, GET_TOP_ARTISTS_BY_CLICKS, GET_CLICK_TIMESERIES, GET_PAGE_VIEW_COUNT, GET_PAGE_VIEW_TIMESERIES, GET_TOP_PAGES_BY_VIEWS, GET_UNIQUE_VISITORS_BY_MONTH } from '../graphql/queries';
 import { analyticsStyles as styles } from '../../styles/analytics-styles';
 import MonoLabel from '../shared/MonoLabel';
 import SegmentedControl, { SegmentOption } from '../shared/SegmentedControl';
@@ -36,6 +36,7 @@ const ACTIVITY_TILES: { key: string; label: string }[] = [
     { key: 'email_sent',            label: 'Emails sent' },
     { key: 'card_collected',        label: 'Cards collected' },
     { key: 'artist_followed',       label: 'Artist follows' },
+    { key: 'event_attending',       label: 'Events marked going' },
     { key: 'signing_order_created', label: 'Tracker orders' },
     { key: 'artist_sheet_printed',  label: 'Artist sheets' },
     { key: 'random_flavor_visit',   label: 'Flavor text visits' },
@@ -356,6 +357,12 @@ export default function AnalyticsDashboard() {
         variables: { range: rangeVar, type: 'signing_order_created' },
         ...queryOptions,
     });
+    const { data: goingMarksData, loading: goingMarksLoading } = useQuery(GET_ACTIVITY_STATS, {
+        variables: { range: rangeVar, type: 'event_attending' },
+        ...queryOptions,
+    });
+    // A current headcount, so it ignores the range switch.
+    const { data: goingNowData, loading: goingNowLoading } = useQuery(GET_EVENT_ATTENDANCE_STATS, queryOptions);
 
     // Monthly by nature, so it ignores the range switch.
     const { data: visitorsData, loading: visitorsLoading } = useQuery(GET_UNIQUE_VISITORS_BY_MONTH, {
@@ -489,6 +496,19 @@ export default function AnalyticsDashboard() {
                     <Box sx={styles.twoUp}>
                         <BarList title="Cards collected by type"   stats={collectionStats} loading={collectionLoading} />
                         <BarList title="Tracker orders by kind"    stats={orderKindStats}  loading={orderKindLoading} />
+                    </Box>
+
+                    <Box sx={styles.twoUp}>
+                        <BarList
+                            title="Going now · upcoming shows"
+                            stats={goingNowData?.eventAttendanceStats ?? []}
+                            loading={goingNowLoading}
+                        />
+                        <BarList
+                            title="Shows marked going in range"
+                            stats={goingMarksData?.activityStats ?? []}
+                            loading={goingMarksLoading}
+                        />
                     </Box>
 
                     <Panel title="Top artists by clicks">

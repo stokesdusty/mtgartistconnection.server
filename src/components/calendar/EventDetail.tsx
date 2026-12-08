@@ -3,10 +3,11 @@ import { Link as RouterLink } from "react-router-dom";
 import { GET_SIGNINGEVENTS, GET_ARTISTSBYEVENTID, GET_ARTIST_NAMES } from "../graphql/queries";
 import { MEDIA_BASE_URL } from "../../config/media";
 import { useQuery } from "@apollo/client";
-import { ArrowLeft, ArrowUpRight, Bed, CaretDown, Calendar, DownloadSimple } from "@phosphor-icons/react";
+import { ArrowLeft, ArrowUpRight, Bed, CaretDown, Calendar, CheckCircle, DownloadSimple, Ticket } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import { usePageTitle } from "../../hooks/usePageTitle";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useAttendingEvents } from "../../hooks/useAttendingEvents";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { downloadICalFile, generateGoogleCalendarUrl, generateOutlookCalendarUrl } from "../../utils/calendarExport";
 import { daysUntil, eventHotelStay, eventStatusLabel, formatDateRangeWithYear } from "../../utils/eventDates";
 import { expediaHotelSearchUrl, trackAffiliateEvent } from "../../utils/affiliateLinks";
@@ -47,6 +48,10 @@ const EventDetail = () => {
     setSearchParams(params, { replace: true });
   };
 
+  const navigate = useNavigate();
+  const { isLoggedIn, attendingIds, toggleAttending } = useAttendingEvents();
+  const [attendError, setAttendError] = useState(false);
+
   const { data: eventsData, error: eventError, loading: eventLoading } = useQuery(GET_SIGNINGEVENTS);
 
   const { data: artistData, error: artistError, loading: artistLoading } = useQuery(GET_ARTISTSBYEVENTID, {
@@ -80,6 +85,16 @@ const EventDetail = () => {
   }, [artistData, allArtistsData]);
 
   usePageTitle(event?.name ?? "Event");
+
+  const handleAttendToggle = () => {
+    if (!eventId) return;
+    if (!isLoggedIn) {
+      navigate("/auth");
+      return;
+    }
+    setAttendError(false);
+    toggleAttending(eventId).catch(() => setAttendError(true));
+  };
 
   const handleCalendarMenuOpen = (e: React.MouseEvent<HTMLElement>) => {
     setCalendarMenuAnchor(e.currentTarget);
@@ -169,6 +184,7 @@ const EventDetail = () => {
   // Shopping only makes sense before the event, once we know who's coming.
   const showShop = !isPast && artistsWithImages.length > 0;
   const hotelStay = event.city ? eventHotelStay(event.startDate, event.endDate) : null;
+  const isAttending = attendingIds.has(event.id);
 
   return (
     <Box sx={styles.page}>
@@ -179,6 +195,7 @@ const EventDetail = () => {
           <MonoLabel tone={isPast ? 'faint' : 'accent'} size={12} tracking="wide" sx={styles.eyebrow}>
             {!isPast && <LiveDot />}
             {status}
+            {isAttending && (isPast ? " · You went" : " · You're going")}
           </MonoLabel>
           <Box component="h1" sx={styles.title}>{event.name}</Box>
           {event.url && (
@@ -215,6 +232,25 @@ const EventDetail = () => {
             </Box>
           </Box>
           <Box sx={styles.panelAction}>
+            {!isPast && (
+              <Box
+                component="button"
+                type="button"
+                onClick={handleAttendToggle}
+                aria-pressed={isAttending}
+                sx={[styles.attendButton, isAttending && styles.attendButtonActive]}
+              >
+                {isAttending
+                  ? <CheckCircle size={16} weight="fill" aria-hidden />
+                  : <Ticket size={16} aria-hidden />}
+                {isAttending ? "You're going" : "I'm going"}
+              </Box>
+            )}
+            {attendError && (
+              <Box component="p" role="alert" sx={styles.attendError}>
+                Couldn't save that. Please try again.
+              </Box>
+            )}
             <Box
               component="button"
               type="button"

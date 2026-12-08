@@ -206,6 +206,31 @@ export const calendarStyles: Record<string, SystemStyleObject<Theme>> = {
       borderRadius: 0,
     },
   },
+  // Events the user marked "I'm going": accent tint with a bar down the left edge.
+  rowAttending: {
+    backgroundColor: vault.glow,
+    boxShadow: `inset 3px 0 0 ${vault.accent}`,
+    '&:hover': { backgroundColor: vault.glowStrong },
+    [vaultMedia.mobile]: {
+      padding: '18px 12px',
+      margin: '0 -12px',
+      borderRadius: vaultRadii.card,
+    },
+  },
+  goingChip: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '5px',
+    padding: '5px 10px',
+    borderRadius: vaultRadii.input,
+    backgroundColor: vault.glow,
+    border: `1px solid ${vault.accent}`,
+    color: vault.accentText,
+    fontSize: 12,
+    fontWeight: 600,
+    whiteSpace: 'nowrap',
+    [vaultMedia.mobile]: { padding: '7px 12px', fontSize: 14 },
+  },
   dateCol: {
     gridArea: 'date',
     display: 'flex',
@@ -331,6 +356,8 @@ export const calendarStyles: Record<string, SystemStyleObject<Theme>> = {
   wishCol: {
     gridArea: 'wish',
     display: 'flex',
+    flexWrap: 'wrap',
+    gap: '6px',
   },
   wishChip: {
     display: 'inline-flex',

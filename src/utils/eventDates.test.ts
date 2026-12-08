@@ -1,4 +1,4 @@
-import { daysUntil, eventHotelStay, eventCountdownLabel, eventStatusLabel, formatDateRange, formatDateRangeWithYear, formatWeekdayRange } from './eventDates';
+import { daysUntil, eventHotelStay, eventCountdownLabel, eventStatusLabel, formatDateRange, upcomingAttendingEvents, formatDateRangeWithYear, formatWeekdayRange } from './eventDates';
 
 const now = new Date(2026, 9, 7, 15, 30); // Wed Oct 7 2026, mid-afternoon
 
@@ -97,5 +97,24 @@ describe('eventHotelStay', () => {
 
   it('has no stay once the event is over', () => {
     expect(eventHotelStay('2026-09-01T12:00:00', '2026-09-03T12:00:00', now)).toBeNull();
+  });
+});
+
+describe('upcomingAttendingEvents', () => {
+  const events = [
+    { id: 'later', startDate: '2026-11-20T12:00:00', endDate: '2026-11-22T12:00:00' },
+    { id: 'past', startDate: '2026-09-01T12:00:00', endDate: '2026-09-03T12:00:00' },
+    { id: 'ongoing', startDate: '2026-10-05T12:00:00', endDate: '2026-10-08T12:00:00' },
+    { id: 'notGoing', startDate: '2026-10-10T12:00:00', endDate: '2026-10-11T12:00:00' },
+    { id: 'soon', startDate: '2026-10-09T12:00:00', endDate: '2026-10-09T18:00:00' },
+  ];
+
+  it('keeps attended events that have not ended, soonest first', () => {
+    const ids = new Set(['later', 'past', 'ongoing', 'soon', 'deleted-event']);
+    expect(upcomingAttendingEvents(events, ids, now).map((e) => e.id)).toEqual(['ongoing', 'soon', 'later']);
+  });
+
+  it('returns nothing when the user is not attending anything', () => {
+    expect(upcomingAttendingEvents(events, new Set(), now)).toEqual([]);
   });
 });

@@ -26,6 +26,9 @@ import Fade from "@mui/material/Fade";
 import SwipeableDrawer from "@mui/material/SwipeableDrawer";
 import PageMeta from "../shared/PageMeta";
 import { filterArtists, sortByRecentlyAdded, ArtistFlag } from "../../utils/artistFilters";
+import GlowPill from "../shared/GlowPill";
+import { useAttendingEvents } from "../../hooks/useAttendingEvents";
+import { eventStatusLabel, upcomingAttendingEvents } from "../../utils/eventDates";
 
 // Display record returned by artistsPage (filename needed to render the card image).
 interface ArtistDisplay {
@@ -85,6 +88,15 @@ const Homepage = () => {
   });
 
   const { data: eventsData } = useQuery(GET_SIGNINGEVENTS);
+  const { attendingIds } = useAttendingEvents();
+  // The soonest event the user marked "I'm going", for the countdown chip.
+  const nextGoingEvent = useMemo(
+    () => upcomingAttendingEvents<{ id: string; name: string; startDate: string; endDate: string }>(
+      eventsData?.signingEvent ?? [],
+      attendingIds
+    )[0] ?? null,
+    [eventsData, attendingIds]
+  );
   const [searchParams, setSearchParams] = useSearchParams();
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [density, setDensity] = useState<GridDensity>(() => {
@@ -516,6 +528,20 @@ const Homepage = () => {
 
   const hero = (eyebrow: React.ReactNode, controls?: React.ReactNode) => (
     <Box component="section" sx={homepageStyles.hero}>
+      {nextGoingEvent && (
+        <GlowPill
+          size="md"
+          to={`/calendar/${nextGoingEvent.id}`}
+          title={`You're going to ${nextGoingEvent.name}`}
+          sx={homepageStyles.goingChip}
+        >
+          <Box component="span" sx={homepageStyles.goingChipCountdown}>
+            {eventStatusLabel(nextGoingEvent.startDate, nextGoingEvent.endDate)}
+          </Box>
+          {' · '}
+          {nextGoingEvent.name}
+        </GlowPill>
+      )}
       <MonoLabel tone="accent" size={12} tracking="wide" component="div" sx={homepageStyles.eyebrow}>
         {eyebrow}
       </MonoLabel>

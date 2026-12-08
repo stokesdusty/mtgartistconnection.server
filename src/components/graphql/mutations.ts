@@ -185,6 +185,16 @@ export const UNFOLLOW_ARTIST = gql`
     }
 `;
 
+// Returns the user so Apollo updates `me.attendingEvents` in the cache.
+export const SET_EVENT_ATTENDANCE = gql`
+    mutation setEventAttendance($eventId: ID!, $attending: Boolean!) {
+        setEventAttendance(eventId: $eventId, attending: $attending) {
+            id
+            attendingEvents
+        }
+    }
+`;
+
 export const MONITOR_STATE = gql`
   mutation MonitorState($state: String!) {
     monitorState(state: $state) {

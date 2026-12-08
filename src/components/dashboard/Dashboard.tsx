@@ -22,7 +22,12 @@ import { usePageTitle } from "../../hooks/usePageTitle";
 import { DashboardSkeleton } from "../shared/Skeletons";
 import MonoLabel from "../shared/MonoLabel";
 import GlowPill from "../shared/GlowPill";
-import { eventCountdownLabel, formatDateRange } from "../../utils/eventDates";
+import {
+  eventCountdownLabel,
+  eventStatusLabel,
+  formatDateRange,
+  upcomingAttendingEvents,
+} from "../../utils/eventDates";
 
 // ── Tool launcher items — mirrors the drawer in Header ────────────────────────
 
@@ -134,8 +139,14 @@ const Dashboard = () => {
   ).length;
   const wishlistCount = collection.filter((c) => c.wishlistSigned).length;
 
+  const allEvents: SigningEvent[] = eventsData?.signingEvent ?? [];
+  const goingEvents = upcomingAttendingEvents(
+    allEvents,
+    new Set<string>(user?.attendingEvents ?? [])
+  );
+
   const now = new Date();
-  const upcomingEvents: SigningEvent[] = (eventsData?.signingEvent ?? [])
+  const upcomingEvents: SigningEvent[] = allEvents
     .filter((e: SigningEvent) => new Date(e.startDate) >= now)
     .sort(
       (a: SigningEvent, b: SigningEvent) =>
@@ -154,6 +165,7 @@ const Dashboard = () => {
     { n: followCount, label: "Following", href: "/following" },
     { n: wishlistCount, label: "Wishlist to sign" },
     { n: signedCount, label: "Signed cards", href: "/yourcards" },
+    { n: goingEvents.length, label: "Events going", href: "/calendar?going=1" },
   ];
 
   return (
@@ -186,6 +198,36 @@ const Dashboard = () => {
           ))}
         </Box>
 
+        {/* ── Events you're going to ───────────────────────────────────────── */}
+        <Section
+          title="You're going"
+          aside={
+            goingEvents.length > 0 ? (
+              <Box component={RouterLink} to="/calendar?going=1" sx={styles.sectionLink}>
+                <MonoLabel tone="inherit">Calendar →</MonoLabel>
+              </Box>
+            ) : null
+          }
+        >
+          {goingEvents.length === 0 ? (
+            <Box sx={styles.empty}>
+              Open an event on the{" "}
+              <Box component={RouterLink} to="/calendar" sx={{ color: "inherit" }}>
+                calendar
+              </Box>{" "}
+              and tap “I'm going” to track it here.
+            </Box>
+          ) : (
+            goingEvents.map((ev) => (
+              <EventRow
+                key={ev.id}
+                event={ev}
+                pill={eventStatusLabel(ev.startDate, ev.endDate)}
+              />
+            ))
+          )}
+        </Section>
+
         {/* ── Next signings ─────────────────────────────────────────────────── */}
         <Section
           title="Next signings"
@@ -206,40 +248,13 @@ const Dashboard = () => {
               No upcoming signing events at the moment.
             </Box>
           ) : (
-            upcomingEvents.map((ev) => {
-              const start = new Date(ev.startDate);
-              const countdown = eventCountdownLabel(ev.startDate, ev.endDate);
-              return (
-                <Box
-                  key={ev.id}
-                  component={RouterLink}
-                  to={`/calendar/${ev.id}`}
-                  sx={styles.row}
-                >
-                  <Box sx={styles.dateBlock} aria-hidden>
-                    <Box sx={styles.dateBlockMonth}>
-                      {start.toLocaleDateString("en-US", { month: "short" })}
-                    </Box>
-                    <Box sx={styles.dateBlockDay}>{start.getDate()}</Box>
-                  </Box>
-                  <Box sx={styles.rowText}>
-                    <Box sx={styles.rowTitleLine}>
-                      <Box component="span" sx={styles.rowTitle}>
-                        {ev.name}
-                      </Box>
-                      {countdown && <GlowPill>{countdown}</GlowPill>}
-                    </Box>
-                    <Box component="span" sx={styles.rowMeta}>
-                      {formatDateRange(ev.startDate, ev.endDate)}
-                      {ev.city && ` · ${ev.city}`}
-                    </Box>
-                  </Box>
-                  <Box className="dashboard-row-arrow" sx={styles.arrow}>
-                    <ArrowRight size={16} />
-                  </Box>
-                </Box>
-              );
-            })
+            upcomingEvents.map((ev) => (
+              <EventRow
+                key={ev.id}
+                event={ev}
+                pill={eventCountdownLabel(ev.startDate, ev.endDate)}
+              />
+            ))
           )}
         </Section>
 
@@ -325,6 +340,35 @@ function Section({
         {aside}
       </Box>
       {children}
+    </Box>
+  );
+}
+
+function EventRow({ event: ev, pill }: { event: SigningEvent; pill: string | null }) {
+  const start = new Date(ev.startDate);
+  return (
+    <Box component={RouterLink} to={`/calendar/${ev.id}`} sx={styles.row}>
+      <Box sx={styles.dateBlock} aria-hidden>
+        <Box sx={styles.dateBlockMonth}>
+          {start.toLocaleDateString("en-US", { month: "short" })}
+        </Box>
+        <Box sx={styles.dateBlockDay}>{start.getDate()}</Box>
+      </Box>
+      <Box sx={styles.rowText}>
+        <Box sx={styles.rowTitleLine}>
+          <Box component="span" sx={styles.rowTitle}>
+            {ev.name}
+          </Box>
+          {pill && <GlowPill>{pill}</GlowPill>}
+        </Box>
+        <Box component="span" sx={styles.rowMeta}>
+          {formatDateRange(ev.startDate, ev.endDate)}
+          {ev.city && ` · ${ev.city}`}
+        </Box>
+      </Box>
+      <Box className="dashboard-row-arrow" sx={styles.arrow}>
+        <ArrowRight size={16} />
+      </Box>
     </Box>
   );
 }

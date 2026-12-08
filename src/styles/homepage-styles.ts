@@ -28,6 +28,15 @@ export const homepageStyles: Record<string, SxProps<Theme>> = {
     background: vaultEffects.heroGlow,
     [vaultMedia.mobile]: { padding: `40px ${vaultLayout.gutterMobile} 24px` },
   },
+  // Countdown to the next event the user is going to; sits above the eyebrow.
+  goingChip: {
+    maxWidth: 'min(100%, 520px)',
+    marginBottom: '20px',
+    [vaultMedia.mobile]: { marginBottom: '14px' },
+  },
+  goingChipCountdown: {
+    fontWeight: 700,
+  },
   eyebrow: {
     marginBottom: '22px',
     [vaultMedia.mobile]: { marginBottom: '14px', fontSize: 11 },

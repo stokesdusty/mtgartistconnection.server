@@ -1,7 +1,7 @@
 import { Box } from "@mui/material";
 import { Link as RouterLink } from "react-router-dom";
 import { useQuery } from "@apollo/client";
-import { ArrowRight, Heart } from "@phosphor-icons/react";
+import { ArrowRight, CheckCircle, Heart } from "@phosphor-icons/react";
 import { GET_ARTISTSBYEVENTID } from "../graphql/queries";
 import GlowPill from "../shared/GlowPill";
 import MonoLabel from "../shared/MonoLabel";
@@ -13,6 +13,8 @@ interface SigningEventComponentProps {
   wishlistCount?: number;
   /** Artist names from the page's batched query, shown until this row's own query lands. */
   artistNames?: string[];
+  /** The signed-in user marked this event "I'm going". */
+  attending?: boolean;
 }
 
 const MAX_AVATARS = 3;
@@ -26,7 +28,7 @@ const initials = (name: string) =>
     .join("");
 
 /** One calendar row; the whole row links to the event detail page. */
-const SigningEvent = ({ props, wishlistCount = 0, artistNames = [] }: SigningEventComponentProps) => {
+const SigningEvent = ({ props, wishlistCount = 0, artistNames = [], attending = false }: SigningEventComponentProps) => {
   const eventId = props.id;
 
   const { data: artistData } = useQuery(GET_ARTISTSBYEVENTID, {
@@ -47,7 +49,11 @@ const SigningEvent = ({ props, wishlistCount = 0, artistNames = [] }: SigningEve
 
   return (
     <Box component="li">
-      <Box component={RouterLink} to={`/calendar/${eventId}`} sx={calendarStyles.row}>
+      <Box
+        component={RouterLink}
+        to={`/calendar/${eventId}`}
+        sx={[calendarStyles.row, attending && calendarStyles.rowAttending]}
+      >
         <Box sx={calendarStyles.dateCol}>
           <Box component="span" sx={calendarStyles.dateRange}>{dateRange}</Box>
           <MonoLabel tracking="tight">{formatWeekdayRange(props.startDate, props.endDate)}</MonoLabel>
@@ -95,6 +101,12 @@ const SigningEvent = ({ props, wishlistCount = 0, artistNames = [] }: SigningEve
           </Box>
 
           <Box sx={calendarStyles.wishCol}>
+            {attending && (
+              <Box component="span" sx={calendarStyles.goingChip}>
+                <CheckCircle size={12} weight="fill" aria-hidden />
+                Going
+              </Box>
+            )}
             {wishlistCount > 0 && (
               <Box component="span" sx={calendarStyles.wishChip} title="Wishlisted cards from artists at this event">
                 <Heart size={12} weight="fill" aria-hidden />

@@ -178,6 +178,7 @@ export const GET_CURRENT_USER = gql`
             }
             followedArtists
             monitoredStates
+            attendingEvents
             discordName
         }
     }
@@ -473,6 +474,16 @@ export const GET_UNIQUE_VISITORS_BY_MONTH = gql`
 export const GET_TOP_PAGES_BY_VIEWS = gql`
     query topPagesByViews($range: String, $limit: Int) {
         topPagesByViews(range: $range, limit: $limit) {
+            key
+            count
+        }
+    }
+`;
+
+// Admin only: current "I'm going" headcount per upcoming event.
+export const GET_EVENT_ATTENDANCE_STATS = gql`
+    query eventAttendanceStats {
+        eventAttendanceStats {
             key
             count
         }
