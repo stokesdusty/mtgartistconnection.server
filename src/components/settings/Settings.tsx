@@ -22,6 +22,7 @@ import { discordNameError } from "../../utils/groupOrders";
 const PREFERENCE_LABELS = {
   siteUpdates: "Receive site update emails",
   artistUpdates: "Receive artist update emails",
+  allArtistUpdates: "Get updates for every artist, not just ones you follow",
   localSigningEvents: "Receive local signing event notifications",
   newArtistNotifications: "Receive new artist notifications",
 } as const;
@@ -40,6 +41,7 @@ const Settings = () => {
   const [emailPreferences, setEmailPreferences] = useState({
     siteUpdates: false,
     artistUpdates: false,
+    allArtistUpdates: false,
     localSigningEvents: false,
     newArtistNotifications: false,
   });
@@ -62,6 +64,7 @@ const Settings = () => {
       setEmailPreferences({
         siteUpdates: userData.me.emailPreferences.siteUpdates || false,
         artistUpdates: userData.me.emailPreferences.artistUpdates || false,
+        allArtistUpdates: userData.me.emailPreferences.allArtistUpdates || false,
         localSigningEvents: userData.me.emailPreferences.localSigningEvents || false,
         newArtistNotifications: userData.me.emailPreferences.newArtistNotifications || false,
       });
@@ -131,6 +134,7 @@ const Settings = () => {
         variables: {
           siteUpdates: emailPreferences.siteUpdates,
           artistUpdates: emailPreferences.artistUpdates,
+          allArtistUpdates: emailPreferences.allArtistUpdates,
           localSigningEvents: emailPreferences.localSigningEvents,
           newArtistNotifications: emailPreferences.newArtistNotifications,
         },

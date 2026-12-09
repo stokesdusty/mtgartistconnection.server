@@ -21,6 +21,7 @@ const loggedOutState = {
 const prefs = {
   siteUpdates: true,
   artistUpdates: false,
+  allArtistUpdates: false,
   localSigningEvents: true,
   newArtistNotifications: false,
 };
@@ -59,6 +60,9 @@ function renderSettings(mocks: MockedResponse[], preloadedState: Record<string, 
 const waitForServerPrefs = () =>
   waitFor(() => expect(screen.getByRole('checkbox', { name: 'Receive site update emails' })).toBeChecked());
 
+const allArtistsSwitch = () =>
+  screen.getByRole('checkbox', { name: 'Get updates for every artist, not just ones you follow' });
+
 const newArtistSwitch = () =>
   screen.getByRole('checkbox', { name: 'Receive new artist notifications' });
 
@@ -74,9 +78,29 @@ describe('Settings email preferences', () => {
     expect(screen.getByRole('checkbox', { name: 'Receive site update emails' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Receive artist update emails' })).not.toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Receive local signing event notifications' })).toBeChecked();
+    expect(allArtistsSwitch()).not.toBeChecked();
   });
 
-  it('sends all four preferences, keeping the untouched ones, and shows success', async () => {
+  it('saves the every-artist preference', async () => {
+    const saved = { ...prefs, allArtistUpdates: true };
+    renderSettings([
+      meMock(),
+      {
+        request: { query: UPDATE_EMAIL_PREFERENCES, variables: saved },
+        result: { data: { updateEmailPreferences: { success: true, message: 'ok' } } },
+      },
+      meMock(saved),
+    ]);
+
+    await waitForServerPrefs();
+    userEvent.click(allArtistsSwitch());
+    userEvent.click(screen.getByRole('button', { name: 'Save Preferences' }));
+
+    expect(await screen.findByText('Email preferences updated successfully')).toBeInTheDocument();
+    expect(allArtistsSwitch()).toBeChecked();
+  });
+
+  it('sends every preference, keeping the untouched ones, and shows success', async () => {
     const saved = { ...prefs, newArtistNotifications: true };
     renderSettings([
       meMock(),

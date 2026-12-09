@@ -153,13 +153,15 @@ export const UPDATE_EMAIL_PREFERENCES = gql`
         $siteUpdates:Boolean!,
         $artistUpdates:Boolean!,
         $localSigningEvents:Boolean!,
-        $newArtistNotifications:Boolean!
+        $newArtistNotifications:Boolean!,
+        $allArtistUpdates:Boolean
     ){
         updateEmailPreferences(
             siteUpdates: $siteUpdates,
             artistUpdates: $artistUpdates,
             localSigningEvents: $localSigningEvents,
-            newArtistNotifications: $newArtistNotifications
+            newArtistNotifications: $newArtistNotifications,
+            allArtistUpdates: $allArtistUpdates
         ){
             success
             message

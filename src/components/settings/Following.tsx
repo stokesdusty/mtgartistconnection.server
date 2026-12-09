@@ -148,6 +148,7 @@ const Following = () => {
 
   const followedArtists: string[] = userData?.me?.followedArtists ?? [];
   const monitoredStates: string[] = userData?.me?.monitoredStates ?? [];
+  const followsAllArtists = !!userData?.me?.emailPreferences?.allArtistUpdates;
 
   return (
     <Box sx={styles.page}>
@@ -172,6 +173,15 @@ const Following = () => {
         {activeTab === "artists" && (
           <Box component="section">
             <SectionHeader title="Followed artists" count={followedArtists.length} />
+
+            <Box component="p" sx={styles.intro}>
+              {followsAllArtists
+                ? "You're getting email updates for every artist, followed or not. "
+                : "Want email updates for every artist without following each one? "}
+              <Box component={RouterLink} to="/settings" sx={styles.introLink}>
+                {followsAllArtists ? "Change this in Settings" : "Turn it on in Settings"}
+              </Box>
+            </Box>
 
             {followSuccess && (
               <Alert severity="success" sx={[styles.alert, styles.alertSuccess]}>

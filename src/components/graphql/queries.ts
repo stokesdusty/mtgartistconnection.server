@@ -175,6 +175,7 @@ export const GET_CURRENT_USER = gql`
                 artistUpdates
                 localSigningEvents
                 newArtistNotifications
+                allArtistUpdates
             }
             followedArtists
             monitoredStates

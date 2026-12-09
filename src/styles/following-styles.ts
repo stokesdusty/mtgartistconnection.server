@@ -78,6 +78,13 @@ export const followingStyles: Record<string, SystemStyleObject<Theme>> = {
     lineHeight: 1.6,
     color: vault.muted,
   },
+  introLink: {
+    color: vault.accentText,
+    textDecoration: 'underline',
+    textUnderlineOffset: 3,
+    '&:hover': { color: vault.fg },
+    ...focusRing,
+  },
 
   // ─── Add row (autocomplete + button) ───────────────────────────────────────
   addRow: {
