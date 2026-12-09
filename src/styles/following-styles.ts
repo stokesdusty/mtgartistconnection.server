@@ -78,12 +78,58 @@ export const followingStyles: Record<string, SystemStyleObject<Theme>> = {
     lineHeight: 1.6,
     color: vault.muted,
   },
-  introLink: {
-    color: vault.accentText,
-    textDecoration: 'underline',
-    textUnderlineOffset: 3,
-    '&:hover': { color: vault.fg },
-    ...focusRing,
+
+  // ─── Follow-all panel ──────────────────────────────────────────────────────
+  allArtistsPill: {
+    marginTop: '16px',
+  },
+  allPanel: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '20px',
+    padding: '20px 24px',
+    marginBottom: '32px',
+    borderRadius: vaultRadii.panel,
+    backgroundColor: vault.surface,
+    border: `1px solid ${vault.line}`,
+    transition: `background-color ${vaultEffects.transition}, border-color ${vaultEffects.transition}`,
+    [vaultMedia.mobile]: { padding: '16px 18px', gap: '12px' },
+  },
+  allPanelOn: {
+    backgroundColor: vault.glow,
+    borderColor: vault.accent,
+  },
+  allPanelText: {
+    minWidth: 0,
+  },
+  allPanelTitle: {
+    margin: '0 0 4px',
+    fontSize: 18,
+    fontWeight: 600,
+    letterSpacing: '-0.01em',
+    color: vault.fg,
+  },
+  allPanelBody: {
+    margin: 0,
+    fontSize: 14,
+    lineHeight: 1.5,
+    color: vault.muted,
+  },
+  allPanelError: {
+    marginTop: '8px',
+    fontSize: 13,
+    color: vault.danger,
+  },
+  switch: {
+    flex: 'none',
+    '& .MuiSwitch-switchBase.Mui-checked': { color: vault.onAccent },
+    '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { backgroundColor: vault.accent, opacity: 1 },
+    '& .MuiSwitch-track': { backgroundColor: vault.faint },
+    '& .MuiSwitch-switchBase.Mui-focusVisible .MuiSwitch-thumb': {
+      outline: `2px solid ${vault.accent}`,
+      outlineOffset: 2,
+    },
   },
 
   // ─── Add row (autocomplete + button) ───────────────────────────────────────

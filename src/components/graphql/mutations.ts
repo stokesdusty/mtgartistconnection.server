@@ -169,6 +169,22 @@ export const UPDATE_EMAIL_PREFERENCES = gql`
     }
 `;
 
+// Returns every preference so Apollo can replace the cached `me.emailPreferences` whole.
+export const SET_ALL_ARTIST_UPDATES = gql`
+    mutation setAllArtistUpdates($enabled: Boolean!) {
+        setAllArtistUpdates(enabled: $enabled) {
+            id
+            emailPreferences {
+                siteUpdates
+                artistUpdates
+                localSigningEvents
+                newArtistNotifications
+                allArtistUpdates
+            }
+        }
+    }
+`;
+
 export const FOLLOW_ARTIST = gql`
     mutation followArtist($artistName:String!){
         followArtist(artistName: $artistName){

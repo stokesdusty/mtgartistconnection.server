@@ -4,6 +4,7 @@ import {
   Autocomplete,
   TextField,
   Alert,
+  Switch,
 } from "@mui/material";
 import { X, Plus } from "@phosphor-icons/react";
 import { Link as RouterLink } from "react-router-dom";
@@ -12,12 +13,13 @@ import { ReactNode, useState } from "react";
 import { useSelector } from "react-redux";
 import { RootState } from "../../store/store";
 import { useMutation, useQuery } from "@apollo/client";
-import { UNFOLLOW_ARTIST, FOLLOW_ARTIST, MONITOR_STATE, UNMONITOR_STATE } from "../graphql/mutations";
+import { UNFOLLOW_ARTIST, FOLLOW_ARTIST, MONITOR_STATE, UNMONITOR_STATE, SET_ALL_ARTIST_UPDATES } from "../graphql/mutations";
 import { GET_CURRENT_USER, GET_ARTIST_NAMES } from "../graphql/queries";
 import { followingStyles as styles } from "../../styles/following-styles";
 import MonoLabel from "../shared/MonoLabel";
 import SegmentedControl, { SegmentOption } from "../shared/SegmentedControl";
 import { FollowingSkeleton } from "../shared/Skeletons";
+import GlowPill from "../shared/GlowPill";
 
 const US_STATES = [
   "Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut",
@@ -69,6 +71,17 @@ const Following = () => {
   const [followArtist] = useMutation(FOLLOW_ARTIST);
   const [monitorState] = useMutation(MONITOR_STATE);
   const [unmonitorState] = useMutation(UNMONITOR_STATE);
+  const [setAllArtistUpdates, { loading: savingAllArtists }] = useMutation(SET_ALL_ARTIST_UPDATES);
+  const [allArtistsError, setAllArtistsError] = useState("");
+
+  const handleToggleAllArtists = async (enabled: boolean) => {
+    setAllArtistsError("");
+    try {
+      await setAllArtistUpdates({ variables: { enabled } });
+    } catch (error: any) {
+      setAllArtistsError(error.message || "Couldn't update this setting");
+    }
+  };
 
   const handleUnfollow = async (artistName: string) => {
     try {
@@ -156,11 +169,18 @@ const Following = () => {
         <Box sx={styles.hero}>
           <Box>
             <MonoLabel tone="accent" size={12} tracking="wide" sx={styles.eyebrow}>
-              {followedArtists.length} {followedArtists.length === 1 ? "artist" : "artists"} · {monitoredStates.length} {monitoredStates.length === 1 ? "state" : "states"}
+              {followsAllArtists
+                ? "All artists"
+                : `${followedArtists.length} ${followedArtists.length === 1 ? "artist" : "artists"}`} · {monitoredStates.length} {monitoredStates.length === 1 ? "state" : "states"}
             </MonoLabel>
             <Box component="h1" sx={styles.title}>
               Following
             </Box>
+            {followsAllArtists && (
+              <GlowPill size="md" sx={styles.allArtistsPill}>
+                Following all artists
+              </GlowPill>
+            )}
           </Box>
           <SegmentedControl
             options={TAB_OPTIONS}
@@ -172,16 +192,20 @@ const Following = () => {
 
         {activeTab === "artists" && (
           <Box component="section">
+            <AllArtistsPanel
+              enabled={followsAllArtists}
+              saving={savingAllArtists}
+              error={allArtistsError}
+              onToggle={handleToggleAllArtists}
+            />
+
             <SectionHeader title="Followed artists" count={followedArtists.length} />
 
-            <Box component="p" sx={styles.intro}>
-              {followsAllArtists
-                ? "You're getting email updates for every artist, followed or not. "
-                : "Want email updates for every artist without following each one? "}
-              <Box component={RouterLink} to="/settings" sx={styles.introLink}>
-                {followsAllArtists ? "Change this in Settings" : "Turn it on in Settings"}
+            {followsAllArtists && followedArtists.length > 0 && (
+              <Box component="p" sx={styles.intro}>
+                Artists you follow are listed first in each email, and stay saved if you turn off following all artists.
               </Box>
-            </Box>
+            )}
 
             {followSuccess && (
               <Alert severity="success" sx={[styles.alert, styles.alertSuccess]}>
@@ -265,8 +289,10 @@ const Following = () => {
               </>
             ) : (
               <EmptyState
-                headline="You're not following any artists yet"
-                body="Search for an artist in the field above to start following them."
+                headline={followsAllArtists ? "No individual artists followed" : "You're not following any artists yet"}
+                body={followsAllArtists
+                  ? "You already get updates for every artist. Follow individual artists to keep them if you turn that off."
+                  : "Search for an artist in the field above to start following them."}
                 action={{ label: 'Browse artists', href: '/' }}
               />
             )}
@@ -349,6 +375,46 @@ const Following = () => {
 };
 
 // ── Sub-components ────────────────────────────────────────────────────────────
+
+/** The every-artist email digest, shown as a follow-all switch. */
+function AllArtistsPanel({
+  enabled,
+  saving,
+  error,
+  onToggle,
+}: {
+  enabled: boolean;
+  saving: boolean;
+  error: string;
+  onToggle: (enabled: boolean) => void;
+}) {
+  return (
+    <Box sx={[styles.allPanel, enabled && styles.allPanelOn]}>
+      <Box sx={styles.allPanelText}>
+        <Box component="h2" sx={styles.allPanelTitle}>
+          {enabled ? "You're following all artists" : "Follow all artists"}
+        </Box>
+        <Box component="p" sx={styles.allPanelBody}>
+          {enabled
+            ? "You'll get a daily email whenever any artist is updated, whether or not you follow them."
+            : "Get a daily email whenever any artist is updated, without following each one."}
+        </Box>
+        {error && (
+          <Box role="alert" sx={styles.allPanelError}>
+            {error}
+          </Box>
+        )}
+      </Box>
+      <Switch
+        checked={enabled}
+        disabled={saving}
+        onChange={(_, checked) => onToggle(checked)}
+        inputProps={{ "aria-label": "Follow all artists" }}
+        sx={styles.switch}
+      />
+    </Box>
+  );
+}
 
 function SectionHeader({ title, count }: { title: ReactNode; count: number }) {
   return (
