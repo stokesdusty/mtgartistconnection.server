@@ -33,6 +33,7 @@ const RANGE_OPTIONS: SegmentOption<Range>[] = RANGES.map(({ label, value }) => (
 
 // Keys returned by the activityStats query, in display order.
 const ACTIVITY_TILES: { key: string; label: string }[] = [
+    { key: 'user_signup',           label: 'Signups' },
     { key: 'email_sent',            label: 'Emails sent' },
     { key: 'card_collected',        label: 'Cards collected' },
     { key: 'artist_followed',       label: 'Artist follows' },
