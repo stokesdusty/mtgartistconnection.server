@@ -102,7 +102,7 @@ describe('EventDetail', () => {
     expect(screen.getByText('Oct 21–24, 2099')).toBeInTheDocument();
     expect(screen.getByText('Reading, PA')).toBeInTheDocument();
     expect(await screen.findByText('2 confirmed')).toBeInTheDocument();
-    expect(await screen.findByText('7 people')).toBeInTheDocument();
+    expect(await screen.findByText('7 users are going')).toBeInTheDocument();
     expect(screen.getByText(/^In \d+ days$/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Visit event site/ })).toHaveAttribute('href', event.url);
     expect(screen.getByRole('link', { name: /Signing calendar/ })).toHaveAttribute('href', '/calendar');

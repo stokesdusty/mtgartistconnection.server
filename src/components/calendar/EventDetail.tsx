@@ -10,6 +10,7 @@ import { useAttendingEvents } from "../../hooks/useAttendingEvents";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { downloadICalFile, generateGoogleCalendarUrl, generateOutlookCalendarUrl } from "../../utils/calendarExport";
 import { daysUntil, eventHotelStay, eventStatusLabel, formatDateRangeWithYear } from "../../utils/eventDates";
+import { goingLabel } from "../../utils/goingLabel";
 import { expediaHotelSearchUrl, trackAffiliateEvent } from "../../utils/affiliateLinks";
 import { eventDetailStyles as styles } from "../../styles/event-detail-styles";
 import MonoLabel from "../shared/MonoLabel";
@@ -240,9 +241,11 @@ const EventDetail = () => {
               </Box>
             </Box>
             <Box sx={styles.panelRow}>
-              <Box component="dt" sx={styles.panelLabel}>{isPast ? 'Went' : 'Going'}</Box>
+              <Box component="dt" sx={styles.panelLabel}>Attendees</Box>
               <Box component="dd" sx={styles.panelValue}>
-                {goingCount === undefined ? '—' : `${goingCount} ${goingCount === 1 ? 'person' : 'people'}`}
+                {goingCount === undefined
+                  ? '—'
+                  : goingLabel(isAttending, goingCount, isPast) ?? (isPast ? 'No one marked' : 'No one yet')}
               </Box>
             </Box>
           </Box>

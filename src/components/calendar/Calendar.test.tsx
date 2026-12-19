@@ -71,8 +71,8 @@ describe('Calendar', () => {
     expect(within(springRow).getByText('RG')).toBeInTheDocument();
     expect(screen.getByText('1 artist')).toBeInTheDocument();
     // Going counts show only on events someone has marked
-    expect(await within(springRow).findByText('· 12 users going')).toBeInTheDocument();
-    expect(screen.getAllByText(/going$/)).toHaveLength(1);
+    expect(await within(springRow).findByText('12 users are going')).toBeInTheDocument();
+    expect(screen.getAllByText(/are going$/)).toHaveLength(1);
   });
 
   it('hides the wishlist switch when logged out', async () => {

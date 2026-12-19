@@ -1,12 +1,13 @@
 import { Box } from "@mui/material";
 import { Link as RouterLink } from "react-router-dom";
 import { useQuery } from "@apollo/client";
-import { ArrowRight, CheckCircle, Heart } from "@phosphor-icons/react";
+import { ArrowRight, CheckCircle, Heart, Users } from "@phosphor-icons/react";
 import { GET_ARTISTSBYEVENTID } from "../graphql/queries";
 import GlowPill from "../shared/GlowPill";
 import MonoLabel from "../shared/MonoLabel";
 import { calendarStyles } from "../../styles/calendar-styles";
 import { eventCountdownLabel, formatDateRange, formatWeekdayRange } from "../../utils/eventDates";
+import { goingLabel } from "../../utils/goingLabel";
 
 interface SigningEventComponentProps {
   props: any;
@@ -48,6 +49,8 @@ const SigningEvent = ({ props, wishlistCount = 0, artistNames = [], attending = 
   const countdown = eventCountdownLabel(props.startDate, props.endDate);
   const shown = artists.slice(0, MAX_AVATARS);
   const overflow = artists.length - shown.length;
+
+  const goingText = goingLabel(attending, goingCount);
 
   return (
     <Box component="li">
@@ -100,16 +103,15 @@ const SigningEvent = ({ props, wishlistCount = 0, artistNames = [], attending = 
                 ? `${artists.length} ${artists.length === 1 ? 'artist' : 'artists'}`
                 : 'No artists confirmed yet'}
             </Box>
-            {goingCount > 0 && (
-              <Box component="span" sx={calendarStyles.artistCount}>· {goingCount} {goingCount === 1 ? 'user' : 'users'} going</Box>
-            )}
           </Box>
 
           <Box sx={calendarStyles.wishCol}>
-            {attending && (
-              <Box component="span" sx={calendarStyles.goingChip}>
-                <CheckCircle size={12} weight="fill" aria-hidden />
-                You're going
+            {goingText && (
+              <Box component="span" sx={attending ? calendarStyles.goingChip : calendarStyles.wishChip}>
+                {attending
+                  ? <CheckCircle size={12} weight="fill" aria-hidden />
+                  : <Users size={12} weight="fill" aria-hidden />}
+                {goingText}
               </Box>
             )}
             {wishlistCount > 0 && (
