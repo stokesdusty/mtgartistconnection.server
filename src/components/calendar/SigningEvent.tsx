@@ -101,7 +101,7 @@ const SigningEvent = ({ props, wishlistCount = 0, artistNames = [], attending = 
                 : 'No artists confirmed yet'}
             </Box>
             {goingCount > 0 && (
-              <Box component="span" sx={calendarStyles.artistCount}>· {goingCount} going</Box>
+              <Box component="span" sx={calendarStyles.artistCount}>· {goingCount} {goingCount === 1 ? 'user' : 'users'} going</Box>
             )}
           </Box>
 
@@ -109,7 +109,7 @@ const SigningEvent = ({ props, wishlistCount = 0, artistNames = [], attending = 
             {attending && (
               <Box component="span" sx={calendarStyles.goingChip}>
                 <CheckCircle size={12} weight="fill" aria-hidden />
-                Going
+                You're going
               </Box>
             )}
             {wishlistCount > 0 && (

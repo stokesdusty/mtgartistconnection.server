@@ -71,7 +71,7 @@ describe('Calendar', () => {
     expect(within(springRow).getByText('RG')).toBeInTheDocument();
     expect(screen.getByText('1 artist')).toBeInTheDocument();
     // Going counts show only on events someone has marked
-    expect(await within(springRow).findByText('· 12 going')).toBeInTheDocument();
+    expect(await within(springRow).findByText('· 12 users going')).toBeInTheDocument();
     expect(screen.getAllByText(/going$/)).toHaveLength(1);
   });
 
