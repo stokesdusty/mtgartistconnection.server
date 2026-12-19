@@ -96,6 +96,16 @@ export const GET_EVENT_GOING_COUNT = gql`
     }
 `;
 
+// "I'm going" counts for many events at once; key is the event id.
+export const GET_EVENT_GOING_COUNTS = gql`
+    query eventGoingCounts($eventIds: [String!]!) {
+        eventGoingCounts(eventIds: $eventIds) {
+            key
+            count
+        }
+    }
+`;
+
 // Our artists credited in a set (null if the set isn't indexed yet).
 export const GET_ARTISTS_BY_SET = gql`
     query artistsBySet($code: String!) {

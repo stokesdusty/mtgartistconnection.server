@@ -14,7 +14,7 @@ import {
 } from "@mui/material";
 import { EventCardSkeleton } from "../shared/Skeletons";
 import { ArrowUp } from "@phosphor-icons/react";
-import { GET_SIGNINGEVENTS, GET_ARTISTS_BY_EVENT_IDS, GET_MY_CARD_COLLECTION } from "../graphql/queries";
+import { GET_SIGNINGEVENTS, GET_ARTISTS_BY_EVENT_IDS, GET_EVENT_GOING_COUNTS, GET_MY_CARD_COLLECTION } from "../graphql/queries";
 import { useQuery } from "@apollo/client";
 import { useSelector } from "react-redux";
 import { RootState } from "../../store/store";
@@ -102,6 +102,20 @@ const Calendar = () => {
     skip: upcomingEventIds.length === 0,
     fetchPolicy: 'cache-and-network',
   });
+
+  const { data: goingCountsData } = useQuery(GET_EVENT_GOING_COUNTS, {
+    variables: { eventIds: upcomingEventIds },
+    skip: upcomingEventIds.length === 0,
+    fetchPolicy: 'cache-and-network',
+  });
+
+  const goingCountByEvent = useMemo(() => {
+    const counts: Record<string, number> = {};
+    goingCountsData?.eventGoingCounts?.forEach((r: { key: string; count: number }) => {
+      counts[r.key] = r.count;
+    });
+    return counts;
+  }, [goingCountsData]);
 
   const { data: myCollectionData } = useQuery(GET_MY_CARD_COLLECTION, {
     skip: !isLoggedIn,
@@ -521,6 +535,7 @@ const Calendar = () => {
                     wishlistCount={wishlistCountByEvent[eventData.id] ?? 0}
                     artistNames={eventArtistsMap[eventData.id]}
                     attending={attendingIds.has(eventData.id)}
+                    goingCount={goingCountByEvent[eventData.id] ?? 0}
                   />
                 ))}
               </Box>

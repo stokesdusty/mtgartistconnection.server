@@ -7,6 +7,7 @@ import {
   GET_ARTISTS_BY_EVENT_IDS,
   GET_ARTISTSBYEVENTID,
   GET_MY_CARD_COLLECTION,
+  GET_EVENT_GOING_COUNTS,
 } from '../graphql/queries';
 
 const events = [
@@ -32,6 +33,10 @@ const baseMocks = [
         ),
       },
     },
+  },
+  {
+    request: { query: GET_EVENT_GOING_COUNTS, variables: { eventIds: ['e1', 'e2', 'e3'] } },
+    result: { data: { eventGoingCounts: [{ key: 'e1', count: 12 }] } },
   },
   ...Object.entries(eventArtists).map(([eventId, names]) => ({
     request: { query: GET_ARTISTSBYEVENTID, variables: { eventId } },
@@ -65,6 +70,9 @@ describe('Calendar', () => {
     expect(within(springRow).getByText('+2')).toBeInTheDocument();
     expect(within(springRow).getByText('RG')).toBeInTheDocument();
     expect(screen.getByText('1 artist')).toBeInTheDocument();
+    // Going counts show only on events someone has marked
+    expect(await within(springRow).findByText('· 12 going')).toBeInTheDocument();
+    expect(screen.getAllByText(/going$/)).toHaveLength(1);
   });
 
   it('hides the wishlist switch when logged out', async () => {

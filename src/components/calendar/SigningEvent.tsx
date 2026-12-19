@@ -15,6 +15,8 @@ interface SigningEventComponentProps {
   artistNames?: string[];
   /** The signed-in user marked this event "I'm going". */
   attending?: boolean;
+  /** How many users marked this event "I'm going" (hidden when 0). */
+  goingCount?: number;
 }
 
 const MAX_AVATARS = 3;
@@ -28,7 +30,7 @@ const initials = (name: string) =>
     .join("");
 
 /** One calendar row; the whole row links to the event detail page. */
-const SigningEvent = ({ props, wishlistCount = 0, artistNames = [], attending = false }: SigningEventComponentProps) => {
+const SigningEvent = ({ props, wishlistCount = 0, artistNames = [], attending = false, goingCount = 0 }: SigningEventComponentProps) => {
   const eventId = props.id;
 
   const { data: artistData } = useQuery(GET_ARTISTSBYEVENTID, {
@@ -98,6 +100,9 @@ const SigningEvent = ({ props, wishlistCount = 0, artistNames = [], attending = 
                 ? `${artists.length} ${artists.length === 1 ? 'artist' : 'artists'}`
                 : 'No artists confirmed yet'}
             </Box>
+            {goingCount > 0 && (
+              <Box component="span" sx={calendarStyles.artistCount}>· {goingCount} going</Box>
+            )}
           </Box>
 
           <Box sx={calendarStyles.wishCol}>
