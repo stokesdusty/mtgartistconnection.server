@@ -1,6 +1,6 @@
 import { Box, Menu, MenuItem } from "@mui/material";
 import { Link as RouterLink } from "react-router-dom";
-import { GET_SIGNINGEVENTS, GET_ARTISTSBYEVENTID, GET_ARTIST_NAMES } from "../graphql/queries";
+import { GET_SIGNINGEVENTS, GET_ARTISTSBYEVENTID, GET_ARTIST_NAMES, GET_EVENT_GOING_COUNT } from "../graphql/queries";
 import { MEDIA_BASE_URL } from "../../config/media";
 import { useQuery } from "@apollo/client";
 import { ArrowLeft, ArrowUpRight, Bed, CaretDown, Calendar, CheckCircle, DownloadSimple, Ticket } from "@phosphor-icons/react";
@@ -62,6 +62,13 @@ const EventDetail = () => {
 
   const { data: allArtistsData } = useQuery(GET_ARTIST_NAMES);
 
+  const { data: goingData, refetch: refetchGoingCount } = useQuery(GET_EVENT_GOING_COUNT, {
+    variables: { eventId },
+    skip: !eventId,
+    fetchPolicy: 'cache-and-network',
+  });
+  const goingCount: number | undefined = goingData?.eventGoingCount;
+
   const event = useMemo(() => {
     if (!eventsData?.signingEvent || !eventId) return null;
     return eventsData.signingEvent.find((e: any) => e.id === eventId);
@@ -93,7 +100,9 @@ const EventDetail = () => {
       return;
     }
     setAttendError(false);
-    toggleAttending(eventId).catch(() => setAttendError(true));
+    toggleAttending(eventId)
+      .then(() => refetchGoingCount())
+      .catch(() => setAttendError(true));
   };
 
   const handleCalendarMenuOpen = (e: React.MouseEvent<HTMLElement>) => {
@@ -228,6 +237,12 @@ const EventDetail = () => {
               <Box component="dt" sx={styles.panelLabel}>Artists</Box>
               <Box component="dd" sx={styles.panelValue}>
                 {confirmedCount === undefined ? '—' : `${confirmedCount} confirmed`}
+              </Box>
+            </Box>
+            <Box sx={styles.panelRow}>
+              <Box component="dt" sx={styles.panelLabel}>{isPast ? 'Went' : 'Going'}</Box>
+              <Box component="dd" sx={styles.panelValue}>
+                {goingCount === undefined ? '—' : `${goingCount} ${goingCount === 1 ? 'person' : 'people'}`}
               </Box>
             </Box>
           </Box>

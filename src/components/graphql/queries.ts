@@ -89,6 +89,13 @@ export const GET_ARTISTSBYEVENTID = gql`
     }
 `;
 
+// How many users have marked this event "I'm going".
+export const GET_EVENT_GOING_COUNT = gql`
+    query eventGoingCount($eventId: String!) {
+        eventGoingCount(eventId: $eventId)
+    }
+`;
+
 // Our artists credited in a set (null if the set isn't indexed yet).
 export const GET_ARTISTS_BY_SET = gql`
     query artistsBySet($code: String!) {

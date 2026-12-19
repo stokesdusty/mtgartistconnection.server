@@ -12,6 +12,7 @@ import {
   GET_CARD_PRICES,
   GET_CARDKINGDOM_PRICES_BY_SCRYFALL_IDS,
   GET_TCGPLAYER_PRODUCTS,
+  GET_EVENT_GOING_COUNT,
 } from '../graphql/queries';
 
 jest.mock('axios');
@@ -30,6 +31,10 @@ const mocks = [
   {
     request: { query: GET_ARTIST_NAMES },
     result: { data: { artistNames: [{ name: 'Rebecca Guay', filename: 'rebecca-guay' }, { name: 'Seb McKinnon', filename: null }] } },
+  },
+  {
+    request: { query: GET_EVENT_GOING_COUNT, variables: { eventId: 'e1' } },
+    result: { data: { eventGoingCount: 7 } },
   },
 ];
 
@@ -97,6 +102,7 @@ describe('EventDetail', () => {
     expect(screen.getByText('Oct 21–24, 2099')).toBeInTheDocument();
     expect(screen.getByText('Reading, PA')).toBeInTheDocument();
     expect(await screen.findByText('2 confirmed')).toBeInTheDocument();
+    expect(await screen.findByText('7 people')).toBeInTheDocument();
     expect(screen.getByText(/^In \d+ days$/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Visit event site/ })).toHaveAttribute('href', event.url);
     expect(screen.getByRole('link', { name: /Signing calendar/ })).toHaveAttribute('href', '/calendar');
