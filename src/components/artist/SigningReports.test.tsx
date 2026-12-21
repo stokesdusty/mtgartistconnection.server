@@ -33,7 +33,10 @@ const report = {
   signedOn: '2026-05-01T00:00:00.000Z',
   method: 'convention',
   pricePerSig: 5,
-  freeCount: 2,
+  priceSingleColor: 5,
+  priceShadow: null,
+  priceFancy: 12,
+  freeCount: null,
   perPersonLimit: null,
   extras: [{ kind: 'remarque', price: 40 }],
   turnaroundWeeks: null,
@@ -71,9 +74,25 @@ describe('SigningReports', () => {
     const list = await screen.findByRole('list', { name: 'Recent signing reports' });
     const row = within(list).getByRole('listitem');
     expect(row).toHaveTextContent('Convention · MagicCon Las Vegas');
-    expect(row).toHaveTextContent('First 2 free · Remarque $40');
+    expect(row).toHaveTextContent('Remarque $40');
     expect(row).toHaveTextContent('"Lovely to chat with"');
-    expect(row).toHaveTextContent('$5 / sig');
+    expect(row).toHaveTextContent('Single color $5');
+    expect(row).toHaveTextContent('Fancy $12');
+    expect(row).not.toHaveTextContent('Shadow');
+  });
+
+  it('shows the single price of older reports', async () => {
+    const legacy = { ...report, priceSingleColor: null, priceFancy: null, freeCount: 2 };
+    renderWithProviders(<SigningReports artistName={artistName} events={events} />, {
+      preloadedState: loggedOut,
+      mocks: [
+        summaryMock({ count: 1, medianPrice: 5, minPrice: 5, maxPrice: 5, latestSignedOn: null, byMethod: [] }),
+        recentMock([legacy]),
+      ],
+    });
+
+    const list = await screen.findByRole('list', { name: 'Recent signing reports' });
+    expect(within(list).getByRole('listitem')).toHaveTextContent('$5 / sig');
   });
 
   it('sends logged-out visitors to sign up, then back to the artist page', async () => {
@@ -99,8 +118,8 @@ describe('SigningReports', () => {
           input: {
             signedOn: new Date().toISOString().slice(0, 10),
             method: 'convention',
-            pricePerSig: 4,
-            freeCount: null,
+            priceSingleColor: 4,
+            priceFancy: 10,
             perPersonLimit: null,
             turnaroundWeeks: null,
             eventId: 'ev1',
@@ -122,7 +141,9 @@ describe('SigningReports', () => {
 
     fireEvent.mouseDown(within(dialog).getByRole('combobox', { name: /Event/ }));
     fireEvent.click(await screen.findByRole('option', { name: 'MagicCon Las Vegas' }));
-    fireEvent.change(within(dialog).getByRole('spinbutton', { name: /Price per signature/ }), { target: { value: '4' } });
+    // Shadow is left blank, so it isn't sent.
+    fireEvent.change(within(dialog).getByRole('spinbutton', { name: 'Single color' }), { target: { value: '4' } });
+    fireEvent.change(within(dialog).getByRole('spinbutton', { name: 'Fancy' }), { target: { value: '10' } });
     fireEvent.change(within(dialog).getByRole('textbox', { name: /Note/ }), { target: { value: 'Quick and friendly' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Submit report' }));
 
@@ -138,7 +159,8 @@ describe('SigningReports', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Report signing info' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Submit report' }));
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('Enter the price per signature');
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Enter a price for at least one signature style');
+    expect(within(dialog).queryByRole('spinbutton', { name: /Free signatures/ })).not.toBeInTheDocument();
   });
 
   it('shows the server message when a report is rejected', async () => {
@@ -150,8 +172,7 @@ describe('SigningReports', () => {
           input: {
             signedOn: new Date().toISOString().slice(0, 10),
             method: 'convention',
-            pricePerSig: 4,
-            freeCount: null,
+            priceShadow: 4,
             perPersonLimit: null,
             turnaroundWeeks: null,
             eventId: null,
@@ -170,7 +191,7 @@ describe('SigningReports', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Report signing info' }));
     const dialog = await screen.findByRole('dialog');
-    fireEvent.change(within(dialog).getByRole('spinbutton', { name: /Price per signature/ }), { target: { value: '4' } });
+    fireEvent.change(within(dialog).getByRole('spinbutton', { name: 'Shadow' }), { target: { value: '4' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Submit report' }));
 
     await waitFor(() =>

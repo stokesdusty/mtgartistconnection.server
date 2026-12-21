@@ -14,6 +14,7 @@ import {
   describeTerms,
   formatMonth,
   formatPrice,
+  formatStylePrices,
 } from "../../utils/signingReports";
 
 // Matches the webservice's OUTLIER_FACTOR.
@@ -61,7 +62,7 @@ const PendingReportCard = ({ report, onDone }: { report: PendingReport; onDone: 
           {report.artistName}
         </Box>
         <Box component="span" sx={styles.reportPrice}>
-          {formatPrice(report.pricePerSig)} / sig{" "}
+          {formatStylePrices(report)}{" "}
           {isOutlier(report.pricePerSig, report.artistMedianPrice) && (
             <Box component="span" sx={styles.outlierChip}>Outlier</Box>
           )}

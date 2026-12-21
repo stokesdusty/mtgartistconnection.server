@@ -6,7 +6,7 @@ import { GET_MY_SIGNING_REPORTS } from "../graphql/queries";
 import { DELETE_MY_SIGNING_REPORT } from "../graphql/mutations";
 import { settingsStyles } from "../../styles/settings-styles";
 import { signingReportStyles as styles } from "../../styles/signing-reports-styles";
-import { METHOD_LABELS, SigningReport, formatMonth, formatPrice } from "../../utils/signingReports";
+import { METHOD_LABELS, SigningReport, formatMonth, formatStylePrices } from "../../utils/signingReports";
 
 interface MyReport extends SigningReport {
   status: "pending" | "approved" | "rejected";
@@ -63,7 +63,7 @@ const MySigningReports = () => {
                 <Box component={RouterLink} to={`/artist/${encodeURIComponent(r.artistName)}`} sx={{ color: "inherit" }}>
                   {r.artistName}
                 </Box>
-                {` · ${METHOD_LABELS[r.method]} · ${formatPrice(r.pricePerSig)}`}
+                {` · ${METHOD_LABELS[r.method]} · ${formatStylePrices(r)}`}
                 {r.status === "rejected" && r.rejectionReason && (
                   <Box component="span" sx={styles.reportDetail}>Reason: {r.rejectionReason}</Box>
                 )}

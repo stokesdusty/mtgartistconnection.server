@@ -1,4 +1,4 @@
-import { describeTerms, formatMonth, formatPrice, formatPriceRange, isStale } from './signingReports';
+import { describeTerms, formatMonth, formatPrice, formatPriceRange, formatStylePrices, isStale } from './signingReports';
 
 describe('signing report formatting', () => {
   it('formats prices', () => {
@@ -22,6 +22,11 @@ describe('signing report formatting', () => {
     const now = new Date('2026-10-11T00:00:00Z');
     expect(isStale('2025-05-01T00:00:00Z', now)).toBe(false);
     expect(isStale('2025-03-01T00:00:00Z', now)).toBe(true);
+  });
+
+  it('lists only the signature styles that were priced', () => {
+    expect(formatStylePrices({ pricePerSig: 0, priceSingleColor: 0, priceShadow: null, priceFancy: 15 })).toBe('Single color Free · Fancy $15');
+    expect(formatStylePrices({ pricePerSig: 5 })).toBe('$5');
   });
 
   it('describes terms', () => {

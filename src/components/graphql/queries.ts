@@ -523,6 +523,9 @@ const SIGNING_REPORT_FIELDS = `
     signedOn
     method
     pricePerSig
+    priceSingleColor
+    priceShadow
+    priceFancy
     freeCount
     perPersonLimit
     extras { kind price }

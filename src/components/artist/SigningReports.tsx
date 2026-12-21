@@ -18,6 +18,7 @@ import {
   formatPrice,
   formatPriceRange,
   isStale,
+  stylePrices,
 } from "../../utils/signingReports";
 
 const RECENT_LIMIT = 5;
@@ -43,9 +44,14 @@ const ReportRow = ({ report, eventName }: { report: SigningReport; eventName?: s
         )}
         {report.note && <Box component="span" sx={styles.reportNote}>"{report.note}"</Box>}
       </Box>
-      <Box component="span" sx={styles.reportPrice}>
-        {formatPrice(report.pricePerSig)}
-        {report.pricePerSig > 0 && <Box component="span" sx={styles.perSig}> / sig</Box>}
+      <Box sx={styles.reportPrices}>
+        {stylePrices(report).map(({ label, price }) => (
+          <Box component="span" key={label ?? "price"} sx={styles.reportPrice}>
+            {label && <Box component="span" sx={styles.perSig}>{label} </Box>}
+            {formatPrice(price)}
+            {!label && price > 0 && <Box component="span" sx={styles.perSig}> / sig</Box>}
+          </Box>
+        ))}
       </Box>
     </Box>
   );

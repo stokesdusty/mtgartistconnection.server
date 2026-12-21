@@ -21,6 +21,36 @@ export const EXTRA_LABELS: Record<SigningExtraKind, string> = {
   proof: 'Artist proof',
 };
 
+// Signature styles a report can price; each maps to its own optional field.
+export const SIGNATURE_STYLES = [
+  { field: 'priceSingleColor', label: 'Single color' },
+  { field: 'priceShadow', label: 'Shadow' },
+  { field: 'priceFancy', label: 'Fancy' },
+] as const;
+
+export type SignatureStylePriceField = typeof SIGNATURE_STYLES[number]['field'];
+
+/**
+ * The prices a report lists, one per priced style. Older reports have only
+ * pricePerSig, which comes back as a single entry with no label.
+ */
+export function stylePrices(
+  report: Pick<SigningReport, 'pricePerSig' | SignatureStylePriceField>,
+): { label: string | null; price: number }[] {
+  const priced = SIGNATURE_STYLES.filter((s) => typeof report[s.field] === 'number').map((s) => ({
+    label: s.label,
+    price: report[s.field] as number,
+  }));
+  return priced.length ? priced : [{ label: null, price: report.pricePerSig }];
+}
+
+/** "Single color $5 · Fancy $15", or just "$5" for older reports. */
+export function formatStylePrices(report: Pick<SigningReport, 'pricePerSig' | SignatureStylePriceField>): string {
+  return stylePrices(report)
+    .map((p) => (p.label ? `${p.label} ${formatPrice(p.price)}` : formatPrice(p.price)))
+    .join(' · ');
+}
+
 export const NOTE_MAX_LENGTH = 280;
 // Reports older than this are shown dimmed; prices drift.
 export const STALE_AFTER_MONTHS = 18;
@@ -30,7 +60,12 @@ export interface SigningReport {
   artistName: string;
   signedOn: string;
   method: SigningMethod;
+  /** Lowest of the style prices; older reports only have this. */
   pricePerSig: number;
+  priceSingleColor?: number | null;
+  priceShadow?: number | null;
+  priceFancy?: number | null;
+  /** Legacy: no longer collected. */
   freeCount?: number | null;
   perPersonLimit?: number | null;
   extras?: { kind: SigningExtraKind; price: number }[] | null;

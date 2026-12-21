@@ -9,8 +9,10 @@ import {
   EXTRA_LABELS,
   METHOD_LABELS,
   NOTE_MAX_LENGTH,
+  SIGNATURE_STYLES,
   SIGNING_EXTRA_KINDS,
   SIGNING_METHODS,
+  SignatureStylePriceField,
   SigningExtraKind,
   SigningMethod,
 } from "../../utils/signingReports";
@@ -41,8 +43,7 @@ const toInt = (value: string): number | null => {
 const initialState = () => ({
   signedOn: today(),
   method: "convention" as SigningMethod,
-  pricePerSig: "",
-  freeCount: "",
+  prices: { priceSingleColor: "", priceShadow: "", priceFancy: "" } as Record<SignatureStylePriceField, string>,
   perPersonLimit: "",
   turnaroundWeeks: "",
   eventId: "",
@@ -75,9 +76,19 @@ const SigningReportForm = ({ open, onClose, artistName, events, onSubmitted }: S
 
   const handleSubmit = async () => {
     setError("");
-    const price = toNumber(form.pricePerSig);
-    if (price === null || Number.isNaN(price) || price < 0 || price > 500) {
-      setError("Enter the price per signature (use 0 if it was free).");
+    // Only styles with a number entered are sent; blank ones are left off the report.
+    const prices: Partial<Record<SignatureStylePriceField, number>> = {};
+    for (const { field } of SIGNATURE_STYLES) {
+      const value = toNumber(form.prices[field]);
+      if (value === null) continue;
+      if (Number.isNaN(value) || value < 0 || value > 500) {
+        setError("Signature prices must be between $0 and $500.");
+        return;
+      }
+      prices[field] = value;
+    }
+    if (Object.keys(prices).length === 0) {
+      setError("Enter a price for at least one signature style (use 0 if it was free).");
       return;
     }
     if (!form.signedOn) {
@@ -96,8 +107,7 @@ const SigningReportForm = ({ open, onClose, artistName, events, onSubmitted }: S
           input: {
             signedOn: form.signedOn,
             method: form.method,
-            pricePerSig: price,
-            freeCount: toInt(form.freeCount),
+            ...prices,
             perPersonLimit: toInt(form.perPersonLimit),
             turnaroundWeeks: showTurnaround ? toInt(form.turnaroundWeeks) : null,
             eventId: showEvent && form.eventId ? form.eventId : null,
@@ -198,25 +208,25 @@ const SigningReportForm = ({ open, onClose, artistName, events, onSubmitted }: S
               />
             )}
 
-            <TextField
-              label="Price per signature (USD)"
-              type="number"
-              value={form.pricePerSig}
-              onChange={(e) => set("pricePerSig", e.target.value)}
-              inputProps={{ min: 0, max: 500, step: 0.5, inputMode: "decimal" }}
-              helperText="Use 0 if it was free"
-              required
-              sx={styles.input}
-            />
-            <TextField
-              label="Free signatures (optional)"
-              type="number"
-              value={form.freeCount}
-              onChange={(e) => set("freeCount", e.target.value)}
-              inputProps={{ min: 0, step: 1, inputMode: "numeric" }}
-              helperText={'e.g. "first 2 free"'}
-              sx={styles.input}
-            />
+            <Box sx={styles.fullWidth}>
+              <MonoLabel tracking="tight" sx={styles.extrasLabel}>Price per signature (USD)</MonoLabel>
+              <Box component="p" sx={styles.priceHint}>
+                Fill in any styles you know. Leave the others blank. Use 0 if it was free.
+              </Box>
+              <Box sx={styles.priceGrid}>
+                {SIGNATURE_STYLES.map(({ field, label }) => (
+                  <TextField
+                    key={field}
+                    label={label}
+                    type="number"
+                    value={form.prices[field]}
+                    onChange={(e) => set("prices", { ...form.prices, [field]: e.target.value })}
+                    inputProps={{ min: 0, max: 500, step: 0.5, inputMode: "decimal" }}
+                    sx={styles.input}
+                  />
+                ))}
+              </Box>
+            </Box>
             <TextField
               label="Per-person limit (optional)"
               type="number"

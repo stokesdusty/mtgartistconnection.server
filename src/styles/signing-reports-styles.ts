@@ -144,6 +144,12 @@ export const signingReportStyles: Record<string, SystemStyleObject<Theme>> = {
     color: vault.muted,
     overflowWrap: 'anywhere',
   },
+  reportPrices: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'flex-end',
+    gap: '2px',
+  },
   reportPrice: {
     fontWeight: 600,
     color: vault.fg,
@@ -218,6 +224,17 @@ export const signingReportStyles: Record<string, SystemStyleObject<Theme>> = {
   },
   extrasLabel: {
     marginTop: '4px',
+  },
+  priceHint: {
+    margin: '4px 0 10px',
+    fontSize: 12,
+    color: vault.faint,
+  },
+  priceGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(3, 1fr)',
+    gap: '10px',
+    [vaultMedia.mobile]: { gridTemplateColumns: '1fr' },
   },
   extraRow: {
     display: 'grid',
