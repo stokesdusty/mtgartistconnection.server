@@ -537,6 +537,16 @@ export const GET_EVENT_ATTENDANCE_STATS = gql`
     }
 `;
 
+// Admin: the social features (usernames, photos, public collections). "total_" keys ignore the range.
+export const GET_SOCIAL_STATS = gql`
+    query socialStats($range: String) {
+        socialStats(range: $range) {
+            key
+            count
+        }
+    }
+`;
+
 export const GET_ACTIVITY_STATS = gql`
     query activityStats($range: String, $type: String) {
         activityStats(range: $range, type: $type) {

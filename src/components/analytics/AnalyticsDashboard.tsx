@@ -4,7 +4,7 @@ import { Navigate, Link } from 'react-router-dom';
 import { useQuery } from '@apollo/client';
 import { Box } from '@mui/material';
 import { RootState } from '../../store/store';
-import { GET_ACTIVITY_STATS, GET_EVENT_ATTENDANCE_STATS, GET_CLICK_STATS, GET_TOP_ARTISTS_BY_CLICKS, GET_CLICK_TIMESERIES, GET_PAGE_VIEW_COUNT, GET_PAGE_VIEW_TIMESERIES, GET_TOP_PAGES_BY_VIEWS, GET_UNIQUE_VISITORS_BY_MONTH } from '../graphql/queries';
+import { GET_ACTIVITY_STATS, GET_EVENT_ATTENDANCE_STATS, GET_CLICK_STATS, GET_TOP_ARTISTS_BY_CLICKS, GET_CLICK_TIMESERIES, GET_PAGE_VIEW_COUNT, GET_PAGE_VIEW_TIMESERIES, GET_TOP_PAGES_BY_VIEWS, GET_UNIQUE_VISITORS_BY_MONTH, GET_SOCIAL_STATS } from '../graphql/queries';
 import { analyticsStyles as styles } from '../../styles/analytics-styles';
 import MonoLabel from '../shared/MonoLabel';
 import SegmentedControl, { SegmentOption } from '../shared/SegmentedControl';
@@ -55,6 +55,36 @@ const ORDER_KIND_LABELS: Record<string, string> = {
     personal: 'Personal tracker',
     group:    'Group order',
 };
+
+// Social features: what happened in the range, then how things stand now.
+const SOCIAL_TILES: { key: string; label: string }[] = [
+    { key: 'photo_uploaded',         label: 'Photos uploaded' },
+    { key: 'photo_approved',         label: 'Photos approved' },
+    { key: 'collection_made_public', label: 'Collections made public' },
+    { key: 'public_collection_view', label: 'Public collection loads' },
+    { key: 'username_chosen',        label: 'Usernames chosen' },
+    { key: 'attendee_name_shared',   label: 'Names shown on going lists' },
+];
+const SOCIAL_TOTAL_TILES: { key: string; label: string }[] = [
+    { key: 'total_usernames',          label: 'Members with a username' },
+    { key: 'total_public_collections', label: 'Public collections' },
+    { key: 'total_public_photos',      label: 'Public photos' },
+    { key: 'total_photos_waiting',     label: 'Photos waiting for review' },
+    { key: 'total_open_reports',       label: 'Open reports' },
+    { key: 'collection_reported',      label: 'Reports in range' },
+];
+const PHOTO_KIND_LABELS: Record<string, string> = {
+    signed:     'Signed card',
+    altered:    'Altered card',
+    painted_ap: 'Painted artist proof',
+};
+const SOCIAL_OUTCOMES: { key: string; label: string }[] = [
+    { key: 'photo_approved',          label: 'Approved' },
+    { key: 'photo_declined',          label: 'Declined' },
+    { key: 'photo_taken_down',        label: 'Taken down after approval' },
+    { key: 'collection_made_public',  label: 'Collection turned on' },
+    { key: 'collection_made_private', label: 'Collection turned off' },
+];
 
 const relabel = (stats: ClickStat[], labels: Record<string, string>): ClickStat[] =>
     stats.map(s => ({ ...s, key: labels[s.key] ?? s.key }));
@@ -362,6 +392,14 @@ export default function AnalyticsDashboard() {
         variables: { range: rangeVar, type: 'event_attending' },
         ...queryOptions,
     });
+    const { data: socialData, loading: socialLoading } = useQuery(GET_SOCIAL_STATS, {
+        variables: { range: rangeVar },
+        ...queryOptions,
+    });
+    const { data: photoKindData, loading: photoKindLoading } = useQuery(GET_ACTIVITY_STATS, {
+        variables: { range: rangeVar, type: 'photo_uploaded' },
+        ...queryOptions,
+    });
     // A current headcount, so it ignores the range switch.
     const { data: goingNowData, loading: goingNowLoading } = useQuery(GET_EVENT_ATTENDANCE_STATS, queryOptions);
 
@@ -396,6 +434,13 @@ export default function AnalyticsDashboard() {
     );
     const collectionStats = relabel(collectionData?.activityStats ?? [], COLLECTION_FIELD_LABELS);
     const orderKindStats  = relabel(orderKindData?.activityStats ?? [], ORDER_KIND_LABELS);
+    const socialCounts: Record<string, number> = Object.fromEntries(
+        (socialData?.socialStats ?? []).map((s: ClickStat) => [s.key, s.count]),
+    );
+    const photoKindStats = relabel(photoKindData?.activityStats ?? [], PHOTO_KIND_LABELS);
+    const outcomeStats: ClickStat[] = SOCIAL_OUTCOMES
+        .map(({ key, label }) => ({ key: label, count: socialCounts[key] ?? 0 }))
+        .filter((s) => s.count > 0);
 
     return (
         <Box sx={styles.page}>
@@ -510,6 +555,29 @@ export default function AnalyticsDashboard() {
                             stats={goingMarksData?.activityStats ?? []}
                             loading={goingMarksLoading}
                         />
+                    </Box>
+
+                    <Box component="section" aria-labelledby="analytics-social">
+                        <MonoLabel component="h2" id="analytics-social" tone="accent" size={12} tracking="wide" sx={styles.sectionLabel}>
+                            Social
+                        </MonoLabel>
+                        <Box component="p" sx={styles.socialNote}>
+                            Usernames, collection photos and public collection pages. The first row counts what happened in the range; the second is how things stand now. These counters don't record who did what.
+                        </Box>
+                        <Box sx={styles.activityTiles}>
+                            {SOCIAL_TILES.map(({ key, label }) => (
+                                <StatTile key={key} label={label} value={tileValue(socialLoading, compact(socialCounts[key] ?? 0))} />
+                            ))}
+                        </Box>
+                        <Box sx={styles.activityTiles}>
+                            {SOCIAL_TOTAL_TILES.map(({ key, label }) => (
+                                <StatTile key={key} label={label} value={tileValue(socialLoading, compact(socialCounts[key] ?? 0))} />
+                            ))}
+                        </Box>
+                        <Box sx={styles.twoUp}>
+                            <BarList title="Photos uploaded by type" stats={photoKindStats} loading={photoKindLoading} />
+                            <BarList title="Reviews and collection switches" stats={outcomeStats} loading={socialLoading} />
+                        </Box>
                     </Box>
 
                     <Panel title="Top artists by clicks">

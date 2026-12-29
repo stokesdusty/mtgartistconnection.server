@@ -146,6 +146,13 @@ export const analyticsStyles: Record<string, SystemStyleObject<Theme>> = {
     display: 'block',
     margin: '12px 0 12px',
   },
+  socialNote: {
+    margin: '0 0 14px',
+    maxWidth: 720,
+    fontSize: 14,
+    lineHeight: 1.5,
+    color: vault.muted,
+  },
   activityTiles: {
     display: 'grid',
     gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
