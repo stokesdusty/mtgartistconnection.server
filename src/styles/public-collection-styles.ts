@@ -60,6 +60,15 @@ export const publicCollectionStyles: Record<string, SystemStyleObject<Theme>> = 
     flex: 'none',
     [vaultMedia.mobile]: { '& > *': { flex: 1 } },
   },
+  // The kind chips with the size toggle at the end.
+  filterRow: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: '12px',
+    marginBottom: '24px',
+  },
   filters: {
     display: 'flex',
     flexWrap: 'wrap',

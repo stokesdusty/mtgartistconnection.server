@@ -12,6 +12,7 @@ import FilterChip from "../shared/FilterChip";
 import EmptyState from "../shared/EmptyState";
 import PhotoViewer from "./PhotoViewer";
 import ReportDialog, { ReportTarget } from "./ReportDialog";
+import PhotoSizeToggle, { usePhotoSize } from "./PhotoSizeToggle";
 import { kindLabel } from "../../utils/collectionPhotos";
 import { apiErrorMessage } from "../../utils/apiErrors";
 import {
@@ -21,6 +22,7 @@ import {
   collectionShareUrl,
   creditLine,
   filterCount,
+  FOLDER_PARAM,
   KIND_FILTERS,
   KindFilter,
   PAGE_REPORT,
@@ -47,6 +49,10 @@ const PublicCollection = () => {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [filter, setFilter] = useState<KindFilter>("all");
+  const [size, setSize] = usePhotoSize();
+  const compact = size === "compact";
+  // The folder is in the address, so a folder can be linked to. One that's gone shows everything.
+  const folderParam = searchParams.get(FOLDER_PARAM);
   const [viewing, setViewing] = useState<number | null>(null);
   const [reporting, setReporting] = useState<ReportTarget | null>(null);
   const [copied, setCopied] = useState<"ok" | "failed" | null>(null);
@@ -55,13 +61,23 @@ const PublicCollection = () => {
   const reportReturn = useRef<HTMLElement | null>(null);
 
   const { data, previousData, error, loading, fetchMore, networkStatus, refetch } = useQuery(GET_PUBLIC_COLLECTION, {
-    variables: { username, kind: filter === "all" ? null : filter, offset: 0, limit: COLLECTION_PAGE_SIZE },
+    variables: { username, kind: filter === "all" ? null : filter, folder: folderParam, offset: 0, limit: COLLECTION_PAGE_SIZE },
     skip: !username,
     notifyOnNetworkStatusChange: true,
   });
   const collection: Collection | undefined = data?.publicCollection ?? previousData?.publicCollection;
   const photos: PublicPhoto[] = useMemo(() => data?.publicCollection?.photos ?? [], [data]);
   const notFound = !username || (!!error && apiErrorMessage(error) === COLLECTION_NOT_FOUND);
+  const folders = collection?.folders ?? [];
+  const folder = folders.find((f) => f.id === folderParam) ?? null;
+
+  const chooseFolder = (id: string | null) => {
+    setViewing(null);
+    const next = new URLSearchParams(searchParams);
+    if (id) next.set(FOLDER_PARAM, id);
+    else next.delete(FOLDER_PARAM);
+    setSearchParams(next);
+  };
 
   // Coming back from signing in to make a report: open it, then tidy the address.
   const pendingReport = searchParams.get(REPORT_PARAM);
@@ -152,7 +168,7 @@ const PublicCollection = () => {
     );
   }
 
-  const total = filterCount(collection.counts, "all");
+  const total = collection.total;
   const countText = plural(total, "photo");
   const description = collection.bio
     ? `${collection.bio} · ${countText} of signed cards, alters and painted artist proofs.`
@@ -198,7 +214,19 @@ const PublicCollection = () => {
           )}
         </Box>
 
-        <Box role="group" aria-label="Show photos of" sx={styles.filters}>
+        {folders.length > 0 && (
+          <Box role="group" aria-label="Folders" sx={[styles.filters, { mb: "12px" }]}>
+            <FilterChip active={!folder} count={total} onClick={() => chooseFolder(null)}>All photos</FilterChip>
+            {folders.map((f) => (
+              <FilterChip key={f.id} active={folder?.id === f.id} count={f.count} onClick={() => chooseFolder(f.id)}>
+                {f.name}
+              </FilterChip>
+            ))}
+          </Box>
+        )}
+
+        <Box sx={styles.filterRow}>
+        <Box role="group" aria-label="Show photos of" sx={[styles.filters, { mb: 0 }]}>
           {KIND_FILTERS.map((f) => (
             <FilterChip
               key={f.value}
@@ -210,15 +238,23 @@ const PublicCollection = () => {
             </FilterChip>
           ))}
         </Box>
+        <PhotoSizeToggle value={size} onChange={setSize} />
+        </Box>
 
         {switching ? (
           <Box role="status" sx={collectionPhotoStyles.sectionIntro}>Loading photos…</Box>
         ) : photos.length === 0 ? (
           <Box component="p" sx={collectionPhotoStyles.sectionIntro}>
-            {filter === "all" ? `${collection.username} hasn't shared any photos yet.` : "No photos of this kind yet."}
+            {folder
+              ? filter === "all" ? "No photos in this folder yet." : "No photos of this kind in this folder."
+              : filter === "all" ? `${collection.username} hasn't shared any photos yet.` : "No photos of this kind yet."}
           </Box>
         ) : (
-          <Box component="ul" aria-label={`${collection.username}'s photos`} sx={collectionPhotoStyles.grid}>
+          <Box
+            component="ul"
+            aria-label={folder ? `${collection.username}'s photos in ${folder.name}` : `${collection.username}'s photos`}
+            sx={[collectionPhotoStyles.grid, compact && collectionPhotoStyles.gridCompact]}
+          >
             {photos.map((photo, i) => {
               const credit = creditLine(photo);
               return (
@@ -236,12 +272,19 @@ const PublicCollection = () => {
                   >
                     <img src={photo.imageUrl} alt="" loading="lazy" decoding="async" width={photo.width} height={photo.height} />
                   </Box>
-                  <Box sx={collectionPhotoStyles.tileBody}>
-                    <MonoLabel size={11} tracking="tight" tone="accent">{kindLabel(photo.kind)}</MonoLabel>
-                    <Box component="h2" sx={collectionPhotoStyles.tileName}>{photo.cardName}</Box>
-                    {photo.artistName && <Box component="p" sx={collectionPhotoStyles.tileMeta}>{photo.artistName}</Box>}
-                    {credit && <Box component="p" sx={collectionPhotoStyles.tileMeta}>{credit}</Box>}
-                    <Box sx={styles.tileFooter}>
+                  <Box sx={[collectionPhotoStyles.tileBody, compact && collectionPhotoStyles.tileBodyCompact]}>
+                    {!compact && <MonoLabel size={11} tracking="tight" tone="accent">{kindLabel(photo.kind)}</MonoLabel>}
+                    <Box
+                      component="h2"
+                      title={compact ? photo.cardName : undefined}
+                      sx={[collectionPhotoStyles.tileName, compact && collectionPhotoStyles.tileNameCompact]}
+                    >
+                      {photo.cardName}
+                    </Box>
+                    {!compact && photo.artistName && <Box component="p" sx={collectionPhotoStyles.tileMeta}>{photo.artistName}</Box>}
+                    {!compact && credit && <Box component="p" sx={collectionPhotoStyles.tileMeta}>{credit}</Box>}
+                    {/* In compact tiles, Report is in the larger view. */}
+                    {!compact && <Box sx={styles.tileFooter}>
                       <Box
                         component="button"
                         type="button"
@@ -251,7 +294,7 @@ const PublicCollection = () => {
                       >
                         Report
                       </Box>
-                    </Box>
+                    </Box>}
                   </Box>
                 </Box>
               );

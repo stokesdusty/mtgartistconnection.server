@@ -6,7 +6,7 @@ import PublicCollection from './PublicCollection';
 import { renderWithProviders } from '../../test-utils';
 import { GET_PUBLIC_COLLECTION } from '../graphql/queries';
 import { REPORT_COLLECTION } from '../graphql/mutations';
-import { PublicPhoto } from '../../utils/publicCollections';
+import { PhotoCounts, PublicFolder, PublicPhoto } from '../../utils/publicCollections';
 
 // /u/:username, the public collection page (SOCIAL_FEATURES.md, Part 3).
 
@@ -26,14 +26,14 @@ const PHOTOS = [
 const COUNTS = { signed: 30, altered: 1, painted_ap: 1 };
 
 const collectionMock = (
-  { kind = null, offset = 0, photos = PHOTOS, hasMore = false, bio = 'Old-border cards, mostly Tedin.' }:
-  { kind?: string | null; offset?: number; photos?: PublicPhoto[]; hasMore?: boolean; bio?: string } = {},
+  { kind = null, folder = null, offset = 0, photos = PHOTOS, hasMore = false, bio = 'Old-border cards, mostly Tedin.', folders = [], counts = COUNTS }:
+  { kind?: string | null; folder?: string | null; offset?: number; photos?: PublicPhoto[]; hasMore?: boolean; bio?: string; folders?: PublicFolder[]; counts?: PhotoCounts } = {},
 ): MockedResponse => ({
-  request: { query: GET_PUBLIC_COLLECTION, variables: { username: 'alice_cards', kind, offset, limit: 24 } },
-  result: { data: { publicCollection: { username: 'alice_cards', bio, counts: COUNTS, hasMore, photos } } },
+  request: { query: GET_PUBLIC_COLLECTION, variables: { username: 'alice_cards', kind, folder, offset, limit: 24 } },
+  result: { data: { publicCollection: { username: 'alice_cards', bio, counts, total: 32, folders, hasMore, photos } } },
 });
 const notFoundMock = (username: string): MockedResponse => ({
-  request: { query: GET_PUBLIC_COLLECTION, variables: { username, kind: null, offset: 0, limit: 24 } },
+  request: { query: GET_PUBLIC_COLLECTION, variables: { username, kind: null, folder: null, offset: 0, limit: 24 } },
   result: { errors: [{ message: 'Collection not found.' } as any] },
 });
 const reportMock = (photoId: string | null, reason: string, outcome = { success: true, message: 'Thanks. An admin will look at this.' }): MockedResponse => ({
@@ -96,7 +96,7 @@ describe('the page', () => {
     const networkError = Object.assign(new Error('Response not successful: Received status code 500'), {
       name: 'ServerError', statusCode: 500, result: { errors: [{ message: 'Collection not found.' }] },
     });
-    renderPage([{ request: { query: GET_PUBLIC_COLLECTION, variables: { username: 'casey_signs', kind: null, offset: 0, limit: 24 } }, error: networkError }], { route: '/u/casey_signs' });
+    renderPage([{ request: { query: GET_PUBLIC_COLLECTION, variables: { username: 'casey_signs', kind: null, folder: null, offset: 0, limit: 24 } }, error: networkError }], { route: '/u/casey_signs' });
     expect(await screen.findByText("This collection isn't available")).toBeInTheDocument();
   });
 
@@ -131,6 +131,80 @@ describe('the page', () => {
     userEvent.click(await screen.findByRole('button', { name: 'Copy link' }));
     expect(await screen.findByRole('button', { name: 'Link copied' })).toBeInTheDocument();
     expect(copied).toBe(`${window.location.origin}/u/alice_cards`);
+  });
+});
+
+describe('folders', () => {
+  const FOLDERS = [{ id: 'f1', name: 'Tedin alters', count: 2 }, { id: 'f2', name: 'Proofs', count: 1 }];
+  const FOLDER_COUNTS = { signed: 0, altered: 2, painted_ap: 0 };
+  const LocationProbe = () => <p data-testid="search">{useLocation().search}</p>;
+
+  it('lists folders with counts, shows one, and keeps it in the address', async () => {
+    renderWithProviders(<><PublicCollection /><LocationProbe /></>, {
+      mocks: [
+        collectionMock({ folders: FOLDERS }),
+        collectionMock({ folder: 'f1', folders: FOLDERS, counts: FOLDER_COUNTS, photos: [PHOTOS[1], photo('p4', { cardName: 'Mox Pearl', kind: 'altered' })] }),
+        collectionMock({ folders: FOLDERS }),
+      ],
+      route: '/u/alice_cards', path: '/u/:username', preloadedState: signedOut,
+    });
+    const folders = await screen.findByRole('group', { name: 'Folders' });
+    expect(within(folders).getAllByRole('button').map((b) => b.textContent)).toEqual(['All photos · 32', 'Tedin alters · 2', 'Proofs · 1']);
+
+    userEvent.click(within(folders).getByRole('button', { name: /Tedin alters/ }));
+    const grid = await screen.findByRole('list', { name: "alice_cards's photos in Tedin alters" });
+    expect(within(grid).getAllByRole('listitem').map((li) => within(li).getByRole('heading').textContent)).toEqual(['Llanowar Elves', 'Mox Pearl']);
+    expect(screen.getByTestId('search')).toHaveTextContent('?folder=f1');
+    // The header keeps the whole collection's count; the kinds count this folder.
+    expect(screen.getByText('Collection · 32 photos')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Altered/ })).toHaveTextContent('Altered · 2');
+
+    userEvent.click(within(folders).getByRole('button', { name: /All photos/ }));
+    await waitFor(() => expect(screen.getByTestId('search')).toHaveTextContent(/^$/));
+    expect(await screen.findByRole('list', { name: "alice_cards's photos" })).toBeInTheDocument();
+  });
+
+  it('opens a linked folder, and shows everything for one that is gone', async () => {
+    renderPage([collectionMock({ folder: 'f2', folders: FOLDERS, photos: [PHOTOS[2]] })], { route: '/u/alice_cards?folder=f2' });
+    expect(await screen.findByRole('list', { name: "alice_cards's photos in Proofs" })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Proofs/ })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('treats a folder that is gone as the whole collection', async () => {
+    renderPage([collectionMock({ folder: 'gone', folders: FOLDERS })], { route: '/u/alice_cards?folder=gone' });
+    expect(await screen.findByRole('list', { name: "alice_cards's photos" })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /All photos/ })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('has no folder row when there are no folders', async () => {
+    renderPage([collectionMock()]);
+    await screen.findByRole('heading', { level: 1, name: 'alice_cards' });
+    expect(screen.queryByRole('group', { name: 'Folders' })).not.toBeInTheDocument();
+  });
+});
+
+describe('photo size', () => {
+  afterEach(() => localStorage.clear());
+
+  it('switches to compact tiles with just the card name, and remembers it', async () => {
+    const { unmount } = renderPage([collectionMock()]);
+    const grid = await screen.findByRole('list', { name: "alice_cards's photos" });
+    expect(screen.getByRole('radio', { name: 'Large' })).toHaveAttribute('aria-checked', 'true');
+    expect(within(grid).getAllByRole('listitem')[0]).toHaveTextContent('Signed at MagicCon Chicago');
+
+    userEvent.click(screen.getByRole('radio', { name: 'Compact' }));
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Compact' })).toHaveAttribute('aria-checked', 'true'));
+    const tile = within(screen.getByRole('list', { name: "alice_cards's photos" })).getAllByRole('listitem')[0];
+    expect(tile).toHaveTextContent('Sol Ring');
+    expect(tile).not.toHaveTextContent('Signed at MagicCon Chicago');
+    expect(tile).not.toHaveTextContent('Mark Tedin');
+    // Report is still in the larger view.
+    expect(within(tile).getByRole('button', { name: 'View larger: Signed card, Sol Ring' })).toBeInTheDocument();
+    unmount();
+
+    renderPage([collectionMock()]);
+    await screen.findByRole('list', { name: "alice_cards's photos" });
+    expect(screen.getByRole('radio', { name: 'Compact' })).toHaveAttribute('aria-checked', 'true');
   });
 });
 

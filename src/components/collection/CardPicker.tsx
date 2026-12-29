@@ -60,7 +60,8 @@ const CardPicker = ({
     setSearching(true);
     setSearchError(false);
     axios
-      .get(`${SCRYFALL}/cards/autocomplete?q=${encodeURIComponent(query)}`)
+      // include_extras adds tokens, emblems and art cards to the suggestions.
+      .get(`${SCRYFALL}/cards/autocomplete?q=${encodeURIComponent(query)}&include_extras=true`)
       .then(({ data }) => { if (!cancelled) setNames(data?.data ?? []); })
       .catch(() => { if (!cancelled) { setNames([]); setSearchError(true); } })
       .finally(() => { if (!cancelled) setSearching(false); });
@@ -126,7 +127,7 @@ const CardPicker = ({
         renderInput={(params) => (
           <TextField
             {...params}
-            placeholder="Start typing a card name"
+            placeholder="Start typing a card or token name"
             error={invalid && !name}
             sx={settingsStyles.input}
           />

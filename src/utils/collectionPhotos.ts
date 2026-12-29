@@ -9,6 +9,9 @@ export type PhotoStatus = 'private' | 'pending' | 'approved' | 'rejected';
 export const MAX_NOTE_LENGTH = 140;
 export const MAX_CREDIT_LENGTH = 80;
 export const MAX_ARTISTS_PER_PHOTO = 4;
+// For a name and artist typed in rather than chosen from Scryfall.
+export const MAX_CARD_NAME_LENGTH = 150;
+export const MAX_ARTIST_NAME_LENGTH = 150;
 // The uploaded image's shape, as services/photoImages.ts checks it.
 export const MIN_PHOTO_EDGE = 50;
 export const MAX_PHOTO_ASPECT = 5;
@@ -64,6 +67,30 @@ export interface CollectionPhoto {
   width: number;
   height: number;
   createdAt: string;
+  folderId: string | null;
+}
+
+/** A folder for collection photos. */
+export interface PhotoFolder {
+  id: string;
+  name: string;
+}
+
+// Must match services/photoFolders.ts in the webservice.
+export const MAX_PHOTO_FOLDERS = 30;
+export const MAX_FOLDER_NAME_LENGTH = 40;
+
+/**
+ * The full order after dragging within a filtered view (one folder): the photos shown
+ * swap among the places they already held, and every other photo stays where it was.
+ */
+export function reorderWithin(all: string[], shown: string[], from: number, to: number): string[] {
+  const moved = [...shown];
+  const [item] = moved.splice(from, 1);
+  moved.splice(to, 0, item);
+  const shownSet = new Set(shown);
+  let next = 0;
+  return all.map((id) => (shownSet.has(id) ? moved[next++] : id));
 }
 
 /** An artist on this site, as artistNames returns it. */
@@ -114,28 +141,43 @@ export function matchArtists(scryfallArtist: string | null | undefined, artists:
   return found.slice(0, MAX_ARTISTS_PER_PHOTO);
 }
 
-/** What the form holds. Credit is one field whose meaning depends on the kind. */
+/**
+ * What the form holds. Credit is one field whose meaning depends on the kind. The card is
+ * either a Scryfall printing, or (manual, for things Scryfall doesn't have) a name and
+ * artist typed in; only one is used.
+ */
 export interface PhotoFormValues {
   kind: PhotoKind;
   printing: Pick<ScryfallPrinting, 'id' | 'name' | 'set' | 'collector_number' | 'artist'> | null;
+  manual: { name: string; artist: string } | null;
   artistIds: string[];
   credit: string;
   note: string;
   isPublic: boolean;
 }
 
+/** The card's name and artist text, from the printing or as typed. */
+export function cardOf(values: Pick<PhotoFormValues, 'printing' | 'manual'>): { name: string; artist: string | null } | null {
+  if (values.manual) {
+    const name = values.manual.name.replace(/\s+/g, ' ').trim();
+    return name ? { name, artist: values.manual.artist.replace(/\s+/g, ' ').trim() || null } : null;
+  }
+  return values.printing ? { name: values.printing.name, artist: values.printing.artist ?? null } : null;
+}
+
 export function toPhotoInput(values: PhotoFormValues) {
-  const { printing } = values;
+  const printing = values.manual ? null : values.printing;
+  const card = cardOf(values);
   const credit = values.credit.trim();
   const field = CREDIT[values.kind].field;
   return {
     kind: values.kind,
     scryfallId: printing?.id || null,
-    cardName: printing?.name ?? '',
-    artistName: printing?.artist ?? null,
+    cardName: card?.name ?? '',
+    artistName: card?.artist ?? null,
     artistIds: values.artistIds,
-    set: printing?.set ?? null,
-    collectorNumber: printing?.collector_number ?? null,
+    set: printing?.set || null,
+    collectorNumber: printing?.collector_number || null,
     creditName: field === 'creditName' ? credit : '',
     signedAt: field === 'signedAt' ? credit : '',
     note: values.note.trim(),
@@ -146,7 +188,13 @@ export function toPhotoInput(values: PhotoFormValues) {
 /** The first problem that stops the form being saved, or null. */
 export function photoFormError(values: PhotoFormValues, hasImage: boolean): string | null {
   if (!hasImage) return 'Choose a photo.';
-  if (!values.printing) return 'Choose the card in the photo.';
+  if (values.manual) {
+    if (!values.manual.name.trim()) return "Type the card's name, or what it is.";
+    if (values.manual.name.trim().length > MAX_CARD_NAME_LENGTH) return `Keep the name to ${MAX_CARD_NAME_LENGTH} characters.`;
+    if (values.manual.artist.trim().length > MAX_ARTIST_NAME_LENGTH) return `Keep the artist to ${MAX_ARTIST_NAME_LENGTH} characters.`;
+  } else if (!values.printing) {
+    return 'Choose the card in the photo.';
+  }
   if (CREDIT[values.kind].required && !values.credit.trim()) {
     return values.kind === 'altered' ? 'Say who altered it.' : 'Say who painted it.';
   }
@@ -157,9 +205,12 @@ export function photoFormError(values: PhotoFormValues, hasImage: boolean): stri
 
 /** The form's starting values for an existing photo. */
 export function photoToFormValues(photo: CollectionPhoto): PhotoFormValues {
+  // Saved without a Scryfall card: it was typed in, so it opens that way.
+  const typed = !photo.scryfallId;
   return {
     kind: photo.kind,
-    printing: {
+    manual: typed ? { name: photo.cardName, artist: photo.artistName ?? '' } : null,
+    printing: typed ? null : {
       id: photo.scryfallId ?? '',
       name: photo.cardName,
       set: photo.set ?? '',

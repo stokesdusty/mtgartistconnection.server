@@ -11,11 +11,14 @@ import PhotoImage from "./PhotoImage";
 import { prepareUploadImage } from "../../utils/imageUpload";
 import { usernameError } from "../../utils/usernames";
 import {
+  cardOf,
   CollectionPhoto,
   CREDIT,
   kindLabel,
   matchArtists,
+  MAX_ARTIST_NAME_LENGTH,
   MAX_ARTISTS_PER_PHOTO,
+  MAX_CARD_NAME_LENGTH,
   MAX_CREDIT_LENGTH,
   MAX_NOTE_LENGTH,
   PHOTO_KIND_OPTIONS,
@@ -34,7 +37,7 @@ import { vault } from "../../styles/design-tokens";
 import { collectionPhotoStyles as styles, pickerPaper } from "../../styles/collection-photo-styles";
 import { apiErrorMessage } from "../../utils/apiErrors";
 
-const EMPTY: PhotoFormValues = { kind: "signed", printing: null, artistIds: [], credit: "", note: "", isPublic: true };
+const EMPTY: PhotoFormValues = { kind: "signed", printing: null, manual: null, artistIds: [], credit: "", note: "", isPublic: true };
 
 type Visibility = "anyone" | "me";
 const VISIBILITY_OPTIONS: { value: Visibility; label: string }[] = [
@@ -85,16 +88,18 @@ const PhotoForm = ({ photo, onReloadImage }: { photo?: CollectionPhoto; onReload
   const artists: SiteArtist[] = useMemo(() => artistData?.artistNames ?? [], [artistData]);
   const needsUsername = values.isPublic && !!meData?.me && !meData.me.username;
   const credit = CREDIT[values.kind];
+  const card = cardOf(values);
 
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
   useEffect(() => { if (saved) savedHeading.current?.focus(); }, [saved]);
 
-  // If our artist list arrives after the printing was chosen, fill in the match then.
+  // If our artist list arrives after the card was chosen, fill in the match then.
+  const cardArtist = card?.artist ?? null;
   useEffect(() => {
-    if (artistsTouched || !values.printing || values.artistIds.length || !artists.length) return;
-    const matched = matchArtists(values.printing.artist, artists).map((a) => a.id);
+    if (artistsTouched || !cardArtist || values.artistIds.length || !artists.length) return;
+    const matched = matchArtists(cardArtist, artists).map((a) => a.id);
     if (matched.length) setValues((v) => ({ ...v, artistIds: matched }));
-  }, [artists, artistsTouched, values.printing, values.artistIds.length]);
+  }, [artists, artistsTouched, cardArtist, values.artistIds.length]);
 
   const set = <K extends keyof PhotoFormValues>(key: K, value: PhotoFormValues[K]) =>
     setValues((v) => ({ ...v, [key]: value }));
@@ -107,6 +112,24 @@ const PhotoForm = ({ photo, onReloadImage }: { photo?: CollectionPhoto; onReload
       artistIds: p ? matchArtists(p.artist, artists).map((a) => a.id) : [],
     }));
   };
+
+  /** Typing the card in (for things Scryfall doesn't have), or going back to searching. */
+  const typeCardIn = (on: boolean) => {
+    setArtistsTouched(false);
+    setValues((v) => {
+      const manual = on ? { name: v.printing?.name ?? "", artist: v.printing?.artist ?? "" } : null;
+      const artist = on ? manual!.artist : v.printing?.artist;
+      return { ...v, manual, artistIds: matchArtists(artist, artists).map((a) => a.id) };
+    });
+  };
+
+  const setManual = (field: "name" | "artist", text: string) =>
+    setValues((v) => {
+      const manual = { ...(v.manual ?? { name: "", artist: "" }), [field]: text };
+      // Until links are changed by hand, they follow the typed artist.
+      const artistIds = field === "artist" && !artistsTouched ? matchArtists(text, artists).map((a) => a.id) : v.artistIds;
+      return { ...v, manual, artistIds };
+    });
 
   const pickFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const picked = e.target.files?.[0];
@@ -188,8 +211,8 @@ const PhotoForm = ({ photo, onReloadImage }: { photo?: CollectionPhoto; onReload
     );
   }
 
-  const imageAlt = values.printing ? `${kindLabel(values.kind)}: ${values.printing.name}` : "Your photo";
-  const scryfallArtist = values.printing?.artist;
+  const imageAlt = card ? `${kindLabel(values.kind)}: ${card.name}` : "Your photo";
+  const scryfallArtist = card?.artist;
   const status = photo?.status;
 
   return (
@@ -240,10 +263,52 @@ const PhotoForm = ({ photo, onReloadImage }: { photo?: CollectionPhoto; onReload
       {/* ── Card ──────────────────────────────────────────────────────────── */}
       <Box component="section" aria-labelledby="photo-card-title" sx={settingsStyles.panel}>
         <Box component="h2" id="photo-card-title" sx={settingsStyles.sectionTitle}>Card</Box>
-        <Box component="label" htmlFor="photo-card" sx={styles.fieldLabel}>Card name</Box>
-        <CardPicker printing={values.printing} onChange={choosePrinting} invalid={attempted} />
+        {values.manual ? (
+          <>
+            <Box component="label" htmlFor="photo-card-name" sx={styles.fieldLabel}>Name</Box>
+            <TextField
+              id="photo-card-name"
+              fullWidth
+              value={values.manual.name}
+              onChange={(e) => setManual("name", e.target.value)}
+              error={attempted && !values.manual.name.trim()}
+              placeholder="The card's name, or what it is"
+              inputProps={{ maxLength: MAX_CARD_NAME_LENGTH }}
+              sx={settingsStyles.input}
+            />
+            <Box sx={{ mt: "14px" }}>
+              <Box component="label" htmlFor="photo-card-artist" sx={styles.fieldLabel}>Artist (optional)</Box>
+              <TextField
+                id="photo-card-artist"
+                fullWidth
+                value={values.manual.artist}
+                onChange={(e) => setManual("artist", e.target.value)}
+                placeholder="Who drew the original art"
+                inputProps={{ maxLength: MAX_ARTIST_NAME_LENGTH }}
+                sx={settingsStyles.input}
+              />
+            </Box>
+            <Box component="p" sx={styles.hint}>
+              For playmats, prints, proxies and anything else Scryfall doesn't list. No emails, phone numbers, addresses or links.{" "}
+              <Box component="button" type="button" onClick={() => typeCardIn(false)} sx={[styles.linkButton, { display: "inline", p: 0 }]}>
+                Search Scryfall instead
+              </Box>
+            </Box>
+          </>
+        ) : (
+          <>
+            <Box component="label" htmlFor="photo-card" sx={styles.fieldLabel}>Card name</Box>
+            <CardPicker printing={values.printing} onChange={choosePrinting} invalid={attempted} />
+            <Box component="p" sx={styles.hint}>
+              Cards and tokens.{" "}
+              <Box component="button" type="button" onClick={() => typeCardIn(true)} sx={[styles.linkButton, { display: "inline", p: 0 }]}>
+                Can't find it? Type it in
+              </Box>
+            </Box>
+          </>
+        )}
 
-        {values.printing && (
+        {card && (
           <Box sx={{ mt: "18px" }}>
             <Box component="label" htmlFor="photo-artists" sx={styles.fieldLabel}>Artist pages to link</Box>
             <Autocomplete
@@ -272,7 +337,7 @@ const PhotoForm = ({ photo, onReloadImage }: { photo?: CollectionPhoto; onReload
             />
             <Box component="p" sx={styles.hint}>
               {selectedArtists.length
-                ? "Matched from the printing's artist. Change it if it's wrong."
+                ? values.manual ? "Matched from the artist you typed. Change it if it's wrong." : "Matched from the printing's artist. Change it if it's wrong."
                 : scryfallArtist
                   ? `${scryfallArtist} isn't on our site yet, so this photo won't link to an artist page. Search above if we have them under another name.`
                   : "Search our artists to link this photo to their page."}

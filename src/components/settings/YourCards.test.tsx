@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MockedResponse } from '@apollo/client/testing';
 import YourCards from './YourCards';
 import { renderWithProviders } from '../../test-utils';
-import { GET_MY_CARD_COLLECTION, GET_MY_COLLECTION_PHOTOS, GET_MY_COLLECTION_PROFILE } from '../graphql/queries';
+import { GET_MY_CARD_COLLECTION, GET_MY_COLLECTION_PHOTOS, GET_MY_COLLECTION_PROFILE, GET_MY_PHOTO_FOLDERS } from '../graphql/queries';
 import { DELETE_COLLECTION_PHOTO } from '../graphql/mutations';
 import { CollectionPhoto } from '../../utils/collectionPhotos';
 import YourPhotos from '../collection/YourPhotos';
@@ -18,7 +18,7 @@ const photo = (id: string, extra: Partial<CollectionPhoto>): CollectionPhoto => 
   id, version: 1, kind: 'signed', scryfallId: null, cardName: `Card ${id}`, artistName: 'Rebecca Guay', artistIds: [],
   set: 'leg', collectorNumber: '1', creditName: '', signedAt: '', note: '', isPublic: true, status: 'pending',
   rejectionReason: null, imageUrl: `https://private.test/${id}.jpg?sig=1`, width: 700, height: 980,
-  createdAt: '2026-12-01T00:00:00.000Z', ...extra,
+  createdAt: '2026-12-01T00:00:00.000Z', folderId: null, ...extra,
 });
 const PHOTOS = [
   photo('p1', { status: 'private', isPublic: false, cardName: 'Mana Vault', kind: 'altered' }),
@@ -42,9 +42,12 @@ const profileMock: MockedResponse = {
   result: { data: { me: { id: 'u1', username: 'alice_cards', bio: '', collectionPublic: false, checklistPublic: false } } },
 };
 
+// No folders yet (YourPhotos.test.tsx covers them).
+const foldersMock: MockedResponse = { request: { query: GET_MY_PHOTO_FOLDERS }, result: { data: { myPhotoFolders: [] } } };
+
 const renderPage = (mocks: MockedResponse[], preloadedState: Record<string, unknown> = signedIn, route = '/yourcards') =>
   renderWithProviders(<YourCards />, {
-    mocks: preloadedState === signedIn ? [...mocks, profileMock] : mocks,
+    mocks: preloadedState === signedIn ? [...mocks, profileMock, foldersMock] : mocks,
     route, path: '/yourcards', preloadedState,
   });
 // The photo tests start on the Photos tab.

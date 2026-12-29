@@ -104,10 +104,26 @@ Part 2
 Part 3
 - mutation setCollectionProfile(bio: String, isPublic: Boolean!, showChecklist: Boolean!):
     UserType
-- query publicCollection(username: String!, kind: String, offset: Int, limit: Int):
-    { username, bio, counts { signed altered painted_ap }, photos, hasMore, checklist }
+- query publicCollection(username: String!, kind: String, folder: ID, offset: Int, limit: Int):
+    { username, bio, counts { signed altered painted_ap }, total, folders { id name count },
+      photos, hasMore, checklist }
   checklist is null unless the owner turned it on; otherwise
   { owned [card + signedNonfoil signedFoil artistProof artistProofFoil], wishlist [card] }
+  counts are for the chosen folder; total is the whole collection. folders lists only
+  folders with approved photos. A folder that's gone shows the whole collection.
+  Photos are in the owner's order (below).
+
+Folders and order (after Part 3)
+- Folders live on the user (photoFolders, in order): up to 30, names up to 40 characters,
+  unique ignoring case, no contact details (they show on the public page).
+- query myPhotoFolders; mutations createPhotoFolder(name), renamePhotoFolder(id, name),
+  deletePhotoFolder(id) (its photos stay, in no folder), movePhotosToFolder(ids, folderId)
+  (null for none), reorderCollectionPhotos(ids) (every photo, first to last).
+- A photo's folderId and position aren't details: changing them never sends it back to
+  review. Photos without a position (never ordered, or added since) come first, newest
+  first, then the rest by position. The Discord preview uses the first photo.
+- Large or compact tiles on Your photos and public pages, remembered per device
+  (localStorage mtgac-photo-size).
 - query artistCollectionPhotos(artistId: ID!, limit: Int): approved photos with the
   owner's username
 - mutation reportCollection(username: String!, photoId: ID, reason: String!):

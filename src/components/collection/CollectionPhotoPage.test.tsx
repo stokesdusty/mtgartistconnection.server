@@ -126,6 +126,40 @@ describe('adding a photo', () => {
     expect(screen.getByRole('link', { name: 'Back to your photos' })).toHaveAttribute('href', '/yourcards?tab=photos');
   });
 
+  it("takes a name and artist typed in for something Scryfall doesn't have, and links the artist", async () => {
+    const typed = input({
+      scryfallId: null, cardName: 'Goblin playmat', artistName: 'Kaja Foglio', artistIds: ['a2'], set: null, collectorNumber: null,
+      kind: 'altered', creditName: 'Alter Ego', signedAt: '',
+    });
+    renderPage([artistsMock, usernameMock(), addMock(typed)]);
+    chooseFile();
+    userEvent.click(screen.getByRole('radio', { name: 'Altered card' }));
+    userEvent.click(screen.getByRole('button', { name: "Can't find it? Type it in" }));
+
+    userEvent.type(await screen.findByLabelText('Name'), 'Goblin playmat');
+    userEvent.type(screen.getByLabelText('Artist (optional)'), 'Kaja Foglio');
+    const artists = await screen.findByRole('combobox', { name: 'Artist pages to link' });
+    expect(await within(artists.closest('.MuiAutocomplete-root') as HTMLElement).findByRole('button', { name: 'Kaja Foglio' })).toBeInTheDocument();
+    expect(screen.getByText("Matched from the artist you typed. Change it if it's wrong.")).toBeInTheDocument();
+
+    userEvent.type(screen.getByLabelText('Who altered it?'), 'Alter Ego');
+    await waitFor(() => expect(screen.getByLabelText('Who altered it?')).toHaveValue('Alter Ego'));
+    userEvent.click(screen.getByRole('button', { name: 'Submit for approval' }));
+    expect(await screen.findByRole('heading', { name: 'Waiting for approval' })).toBeInTheDocument();
+  });
+
+  it('asks for a typed name, and can go back to searching', async () => {
+    renderPage([artistsMock, usernameMock()]);
+    chooseFile();
+    userEvent.click(screen.getByRole('button', { name: "Can't find it? Type it in" }));
+    userEvent.click(await screen.findByRole('button', { name: 'Submit for approval' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent("Type the card's name, or what it is.");
+
+    userEvent.click(screen.getByRole('button', { name: 'Search Scryfall instead' }));
+    expect(await screen.findByRole('combobox', { name: 'Card name' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Artist (optional)')).not.toBeInTheDocument();
+  });
+
   it('waits for typing to pause before searching Scryfall', async () => {
     renderPage([artistsMock, usernameMock()]);
     userEvent.type(screen.getByRole('combobox', { name: 'Card name' }), 'gaea liege');
@@ -133,6 +167,8 @@ describe('adding a photo', () => {
     const searches = get.mock.calls.filter(([url]) => url.includes('/cards/autocomplete'));
     expect(searches).toHaveLength(1);
     expect(searches[0][0]).toContain('q=gaea%20liege');
+    // Tokens, emblems and art cards are included.
+    expect(searches[0][0]).toContain('include_extras=true');
   });
 
   it('changes the credit field and button with the choices', async () => {
@@ -238,7 +274,7 @@ describe('editing a photo', () => {
     id: 'p9', version: 3, kind: 'signed', scryfallId: LEGENDS.id, cardName: "Gaea's Liege", artistName: 'Rebecca Guay',
     artistIds: ['a1'], set: 'leg', collectorNumber: '165', creditName: '', signedAt: 'GP Vegas', note: '',
     isPublic: true, status: 'approved', rejectionReason: null, imageUrl: 'https://private.test/p9.jpg?sig=old',
-    width: 700, height: 980, createdAt: '2026-12-01T00:00:00.000Z',
+    width: 700, height: 980, createdAt: '2026-12-01T00:00:00.000Z', folderId: null,
   };
   const photosMock = (photo = stored): MockedResponse => ({
     request: { query: GET_MY_COLLECTION_PHOTOS },
@@ -267,14 +303,14 @@ describe('editing a photo', () => {
     expect(await screen.findByRole('heading', { name: 'Waiting for approval' })).toBeInTheDocument();
   });
 
-  it("keeps a saved printing that Scryfall doesn't list, rather than showing another", async () => {
+  it('opens a photo saved without a Scryfall card with its name and artist typed in', async () => {
     const older = { ...stored, scryfallId: null, set: '', collectorNumber: '', status: 'private' as const, isPublic: false };
     const update: MockedResponse = {
       request: {
         query: UPDATE_COLLECTION_PHOTO,
         variables: {
           id: 'p9',
-          input: input({ scryfallId: null, set: '', collectorNumber: '', signedAt: 'GP Vegas', note: 'Sharpie', isPublic: false }),
+          input: input({ scryfallId: null, set: null, collectorNumber: null, signedAt: 'GP Vegas', note: 'Sharpie', isPublic: false }),
           base64Data: null,
         },
       },
@@ -282,10 +318,9 @@ describe('editing a photo', () => {
     };
     renderPage([photosMock(older), artistsMock, usernameMock(), update], '/yourcards/photos/p9');
 
-    const printing = await screen.findByRole('combobox', { name: 'Printing' });
-    await within(printing).findByRole('option', { name: /Legends/ });
-    expect(printing).toHaveValue('stored');
-    expect(within(printing).getByRole('option', { name: 'Rebecca Guay (saved)' })).toBeInTheDocument();
+    expect(await screen.findByLabelText('Name')).toHaveValue("Gaea's Liege");
+    expect(screen.getByLabelText('Artist (optional)')).toHaveValue('Rebecca Guay');
+    expect(screen.queryByRole('combobox', { name: 'Printing' })).not.toBeInTheDocument();
 
     userEvent.type(screen.getByLabelText('Note (optional)'), 'Sharpie');
     await waitFor(() => expect(screen.getByLabelText('Note (optional)')).toHaveValue('Sharpie'));

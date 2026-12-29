@@ -26,7 +26,7 @@ const saveMock = (variables: { bio: string | null; isPublic: boolean; showCheckl
 const photo = (id: string, status: CollectionPhoto['status']): CollectionPhoto => ({
   id, version: 1, kind: 'signed', scryfallId: null, cardName: `Card ${id}`, artistName: null, artistIds: [], set: null,
   collectorNumber: null, creditName: null, signedAt: null, note: null, isPublic: status !== 'private', status,
-  rejectionReason: null, imageUrl: `https://private.test/${id}.jpg`, width: 10, height: 14, createdAt: '2026-12-20T00:00:00.000Z',
+  rejectionReason: null, imageUrl: `https://private.test/${id}.jpg`, width: 10, height: 14, createdAt: '2026-12-20T00:00:00.000Z', folderId: null,
 });
 
 const renderPanel = (mocks: MockedResponse[], photos: CollectionPhoto[] = []) =>

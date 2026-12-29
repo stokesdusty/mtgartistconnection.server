@@ -4,6 +4,7 @@ import {
   photoFormError,
   photoShapeError,
   PhotoFormValues,
+  reorderWithin,
   photoToFormValues,
   SiteArtist,
   toPhotoInput,
@@ -20,7 +21,7 @@ const artists: SiteArtist[] = [
 
 const printing = { id: '11111111-1111-1111-1111-111111111111', name: 'Mana Vault', set: 'ema', collector_number: '228', artist: 'Mark Tedin' };
 const values = (extra: Partial<PhotoFormValues> = {}): PhotoFormValues => ({
-  kind: 'signed', printing, artistIds: [], credit: '', note: '', isPublic: true, ...extra,
+  kind: 'signed', printing, manual: null, artistIds: [], credit: '', note: '', isPublic: true, ...extra,
 });
 
 describe('matchArtists', () => {
@@ -93,7 +94,7 @@ describe('photoToFormValues', () => {
   const photo: CollectionPhoto = {
     id: 'p1', version: 2, kind: 'altered', scryfallId: printing.id, cardName: 'Mana Vault', artistName: 'Mark Tedin',
     artistIds: ['a9'], set: 'ema', collectorNumber: '228', creditName: 'Alter Ego', signedAt: '', note: 'Nice',
-    isPublic: true, status: 'approved', rejectionReason: null, imageUrl: 'x', width: 1, height: 1, createdAt: '',
+    isPublic: true, status: 'approved', rejectionReason: null, imageUrl: 'x', width: 1, height: 1, createdAt: '', folderId: null,
   };
 
   it('round-trips through toPhotoInput unchanged', () => {
@@ -113,5 +114,53 @@ describe('photoShapeError', () => {
     expect(photoShapeError(3000, 500)).toMatch('long and thin');
     expect(photoShapeError(50, 250)).toBeNull();
     expect(photoShapeError(3024, 4032)).toBeNull();
+  });
+});
+
+describe('a card typed in', () => {
+  const typed = (name: string, artist = '') => values({ manual: { name, artist } });
+
+  it('sends the typed name and artist with no Scryfall details, even if a printing was chosen first', () => {
+    expect(toPhotoInput(typed('  Goblin   playmat ', ' Kaja Foglio '))).toMatchObject({
+      scryfallId: null, cardName: 'Goblin playmat', artistName: 'Kaja Foglio', set: null, collectorNumber: null,
+    });
+    expect(toPhotoInput(typed('Goblin playmat')).artistName).toBeNull();
+  });
+
+  it('needs a name of up to 150 characters, and an artist of up to 150', () => {
+    expect(photoFormError(typed('  '), true)).toBe("Type the card's name, or what it is.");
+    expect(photoFormError(typed('x'.repeat(151)), true)).toBe('Keep the name to 150 characters.');
+    expect(photoFormError(typed('Playmat', 'x'.repeat(151)), true)).toBe('Keep the artist to 150 characters.');
+    expect(photoFormError(typed('Playmat'), true)).toBeNull();
+  });
+
+  it('reopens typed in when the photo has no Scryfall card', () => {
+    const saved: CollectionPhoto = {
+      id: 'p2', version: 1, kind: 'signed', scryfallId: null, cardName: 'Goblin playmat', artistName: null, artistIds: [],
+      set: null, collectorNumber: null, creditName: '', signedAt: '', note: '', isPublic: false, status: 'private',
+      rejectionReason: null, imageUrl: 'x', width: 1, height: 1, createdAt: '', folderId: null,
+    };
+    const form = photoToFormValues(saved);
+    expect(form).toMatchObject({ printing: null, manual: { name: 'Goblin playmat', artist: '' } });
+    expect(toPhotoInput(form)).toMatchObject({ scryfallId: null, cardName: 'Goblin playmat', artistName: null });
+  });
+});
+
+describe('reorderWithin', () => {
+  const all = ['a', 'b', 'c', 'd', 'e'];
+
+  it('moves within the whole list', () => {
+    expect(reorderWithin(all, all, 0, 3)).toEqual(['b', 'c', 'd', 'a', 'e']);
+    expect(reorderWithin(all, all, 4, 0)).toEqual(['e', 'a', 'b', 'c', 'd']);
+  });
+
+  it('moves within one folder, leaving every other photo where it was', () => {
+    // A folder holding b, d and e: dragging e to the front of the folder.
+    expect(reorderWithin(all, ['b', 'd', 'e'], 2, 0)).toEqual(['a', 'e', 'c', 'b', 'd']);
+    expect(reorderWithin(all, ['b', 'd'], 0, 1)).toEqual(['a', 'd', 'c', 'b', 'e']);
+  });
+
+  it('changes nothing when dropped where it started', () => {
+    expect(reorderWithin(all, ['b', 'd'], 1, 1)).toEqual(all);
   });
 });

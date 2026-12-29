@@ -32,10 +32,20 @@ export interface PublicPhoto {
 
 export type PhotoCounts = Record<PhotoKind, number>;
 
+export interface PublicFolder {
+  id: string;
+  name: string;
+  count: number;
+}
+
 export interface PublicCollection {
   username: string;
   bio: string;
+  /** Kinds in the chosen folder, or the whole collection. */
   counts: PhotoCounts;
+  /** Every public photo, whatever the filters. */
+  total: number;
+  folders: PublicFolder[];
   hasMore: boolean;
   photos: PublicPhoto[];
 }
@@ -53,6 +63,9 @@ export const filterCount = (counts: PhotoCounts, filter: KindFilter) =>
   filter === 'all' ? counts.signed + counts.altered + counts.painted_ap : counts[filter];
 
 const LIVE_SITE = 'https://www.mtgartistconnection.com';
+
+/** The search param holding the folder shown on a public page, so a folder can be linked to. */
+export const FOLDER_PARAM = 'folder';
 
 /** The address of the page on this site. */
 export const collectionPath = (username: string) => `/u/${encodeURIComponent(username)}`;

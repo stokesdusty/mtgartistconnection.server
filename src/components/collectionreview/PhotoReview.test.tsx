@@ -17,7 +17,7 @@ const photo = (id: string, extra: Partial<PendingPhoto> = {}): PendingPhoto => (
   id, version: 1, kind: 'signed', scryfallId: null, cardName: `Card ${id}`, artistName: 'Rebecca Guay', artistIds: ['ar1'],
   set: 'leg', collectorNumber: '165', creditName: '', signedAt: 'MagicCon Chicago', note: 'Silver sharpie',
   isPublic: true, status: 'pending', rejectionReason: null, imageUrl: `https://private.test/${id}.jpg?sig=1`,
-  width: 1400, height: 1000, createdAt: '2026-12-20T00:00:00.000Z', submitterUsername: 'quiet_owl', submitterApprovedCount: 2,
+  width: 1400, height: 1000, createdAt: '2026-12-20T00:00:00.000Z', submitterUsername: 'quiet_owl', submitterApprovedCount: 2, folderId: null,
   ...extra,
 });
 const QUEUE = [

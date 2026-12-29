@@ -778,7 +778,13 @@ export const GET_MY_USERNAME = gql`
 // imageUrl is a signed link that works for 10 minutes: always fetch with "no-cache".
 export const COLLECTION_PHOTO_FIELDS = `
     id version kind scryfallId cardName artistName artistIds set collectorNumber
-    creditName signedAt note isPublic status rejectionReason imageUrl width height createdAt
+    creditName signedAt note isPublic status rejectionReason imageUrl width height createdAt folderId
+`;
+
+export const GET_MY_PHOTO_FOLDERS = gql`
+    query myPhotoFolders {
+        myPhotoFolders { id name }
+    }
 `;
 
 export const GET_MY_COLLECTION_PHOTOS = gql`
@@ -811,11 +817,13 @@ export const PUBLIC_PHOTO_FIELDS = `
 `;
 
 export const GET_PUBLIC_COLLECTION = gql`
-    query publicCollection($username: String!, $kind: String, $offset: Int, $limit: Int) {
-        publicCollection(username: $username, kind: $kind, offset: $offset, limit: $limit) {
+    query publicCollection($username: String!, $kind: String, $folder: ID, $offset: Int, $limit: Int) {
+        publicCollection(username: $username, kind: $kind, folder: $folder, offset: $offset, limit: $limit) {
             username
             bio
             counts { signed altered painted_ap }
+            total
+            folders { id name count }
             hasMore
             photos { ${PUBLIC_PHOTO_FIELDS} }
         }

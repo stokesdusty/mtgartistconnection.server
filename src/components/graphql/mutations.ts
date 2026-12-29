@@ -966,6 +966,39 @@ export const DELETE_COLLECTION_PHOTO = gql`
     }
 `;
 
+// Folders and order for your own photos. None of these send a photo back to review.
+export const CREATE_PHOTO_FOLDER = gql`
+    mutation createPhotoFolder($name: String!) {
+        createPhotoFolder(name: $name) { id name }
+    }
+`;
+
+export const RENAME_PHOTO_FOLDER = gql`
+    mutation renamePhotoFolder($id: ID!, $name: String!) {
+        renamePhotoFolder(id: $id, name: $name) { id name }
+    }
+`;
+
+export const DELETE_PHOTO_FOLDER = gql`
+    mutation deletePhotoFolder($id: ID!) {
+        deletePhotoFolder(id: $id) { success message }
+    }
+`;
+
+// folderId null takes the photos out of any folder.
+export const MOVE_PHOTOS_TO_FOLDER = gql`
+    mutation movePhotosToFolder($ids: [ID!]!, $folderId: ID) {
+        movePhotosToFolder(ids: $ids, folderId: $folderId) { success message }
+    }
+`;
+
+// ids is every photo, first to last.
+export const REORDER_COLLECTION_PHOTOS = gql`
+    mutation reorderCollectionPhotos($ids: [ID!]!) {
+        reorderCollectionPhotos(ids: $ids) { success message }
+    }
+`;
+
 // version is the one the admin was shown; the API refuses if the photo has changed since.
 export const REVIEW_COLLECTION_PHOTO = gql`
     mutation reviewCollectionPhoto($id: ID!, $version: Int!, $status: String!, $rejectionReason: String, $artistIds: [ID!]) {
