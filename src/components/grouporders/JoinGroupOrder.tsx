@@ -6,11 +6,12 @@ import { Link as RouterLink, useNavigate, useParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { RootState } from "../../store/store";
 import { GET_GROUP_ORDER_INVITE, GET_MY_DISCORD_NAME } from "../graphql/queries";
-import { JOIN_GROUP_ORDER } from "../graphql/mutations";
+import { JOIN_GROUP_ORDER, SET_USERNAME } from "../graphql/mutations";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import { groupOrderStyles as styles } from "../../styles/group-order-styles";
 import { formatDateRangeWithYear } from "../../utils/eventDates";
 import { discordNameError, GroupOrder, ORDER_STATUS_LABELS } from "../../utils/groupOrders";
+import { USERNAME_MAX_LENGTH, usernameError } from "../../utils/usernames";
 import MonoLabel from "../shared/MonoLabel";
 import GroupOrderSummary from "./GroupOrderSummary";
 import ReportOrder from "./ReportOrder";
@@ -120,11 +121,17 @@ function JoinForm({ order, token }: { order: InviteOrder; token: string }) {
   const navigate = useNavigate();
   const { data: meData } = useQuery(GET_MY_DISCORD_NAME, { fetchPolicy: 'network-only' });
   const [joinGroupOrder] = useMutation(JOIN_GROUP_ORDER);
+  const [saveUsername] = useMutation(SET_USERNAME);
   const { run, error, busy } = useAction();
   const [discordName, setDiscordName] = useState('');
   const [touched, setTouched] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const discordError = discordNameError(discordName);
+  // The organizer sees your username, so accounts from before usernames pick one here.
+  const needsUsername = !!meData?.me && !meData.me.username;
+  const [username, setUsername] = useState('');
+  const [attempted, setAttempted] = useState(false);
+  const usernameProblem = needsUsername ? usernameError(username) : null;
 
   // Pre-fill from their profile, unless they've started typing.
   const savedName = meData?.me?.discordName;
@@ -134,8 +141,10 @@ function JoinForm({ order, token }: { order: InviteOrder; token: string }) {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!accepted || discordError) return;
+    setAttempted(true);
+    if (!accepted || discordError || usernameProblem) return;
     run(async () => {
+      if (needsUsername) await saveUsername({ variables: { username: username.trim() } });
       const { data } = await joinGroupOrder({ variables: { token, discordName: discordName.trim() || null, acceptTerms: true } });
       navigate(`/tracker/shared/${data.joinGroupOrder.id}`);
     });
@@ -145,10 +154,20 @@ function JoinForm({ order, token }: { order: InviteOrder; token: string }) {
     <Box component="form" onSubmit={submit} aria-labelledby="join-title" sx={styles.panel}>
       <Box component="h2" id="join-title" sx={[styles.sectionTitle, { mb: 1 }]}>Ask to join</Box>
       <Box component="p" sx={styles.sectionIntro}>
-        The organizer approves everyone. Make sure the organizer is who you expect in the Discord group
-        where you found this link.
+        The organizer approves everyone, and sees your username and the Discord name you add. Make sure
+        the organizer is who you expect in the Discord group where you found this link.
       </Box>
       <Box sx={styles.fields}>
+        {needsUsername && (
+          <Box sx={styles.field}>
+            <Box component="label" htmlFor="join-username"><MonoLabel tracking="tight">Choose a username</MonoLabel></Box>
+            <TextField id="join-username" size="small" fullWidth value={username} required
+              onChange={(e) => setUsername(e.target.value)}
+              error={attempted && !!usernameProblem}
+              helperText={(attempted && usernameProblem) || 'Public, so not your real name or email. 3-24 letters, numbers or underscores.'}
+              inputProps={{ maxLength: USERNAME_MAX_LENGTH, autoComplete: 'off' }} sx={styles.input} />
+          </Box>
+        )}
         <Box sx={styles.field}>
           <Box component="label" htmlFor="join-discord"><MonoLabel tracking="tight">Your Discord name</MonoLabel></Box>
           <TextField id="join-discord" size="small" fullWidth value={discordName} placeholder="e.g. card.collector"

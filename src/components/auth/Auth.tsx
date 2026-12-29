@@ -15,9 +15,11 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { authStyles as styles } from "../../styles/auth-styles";
 import MonoLabel from "../shared/MonoLabel";
 import SegmentedControl, { SegmentOption } from "../shared/SegmentedControl";
+import { usernameError } from "../../utils/usernames";
+import { apiErrorMessage } from "../../utils/apiErrors";
 
 interface Inputs {
-    name?: string;
+    username?: string;
     email: string;
     password: string;
 }
@@ -25,8 +27,8 @@ interface Inputs {
 interface UserData {
     id: string;
     email: string;
-    name: string;
     role: string;
+    username?: string | null;
 }
 
 interface AuthResponse {
@@ -74,7 +76,7 @@ const Auth = () => {
         formState: { errors, isSubmitting },
         reset,
     } = useForm<Inputs>({
-        defaultValues: { name: "", email: "", password: "" },
+        defaultValues: { username: "", email: "", password: "" },
     });
 
 
@@ -96,10 +98,10 @@ const Auth = () => {
         setIsLoading(true);
         setError(null);
         try {
-            const { name, email, password } = inputData;
+            const { username, email, password } = inputData;
             const response = activeTab === 'signup'
                 ? await signupMutation({
-                      variables: { name, email, password },
+                      variables: { email, password, username: (username ?? '').trim() },
                   })
                 : await loginMutation({
                       variables: { email, password },
@@ -111,7 +113,7 @@ const Auth = () => {
                 onResponseReceived(authResponse);
             }
         } catch (err: any) {
-            setError(err.message || "An unexpected error occurred.");
+            setError(apiErrorMessage(err, "An unexpected error occurred."));
         } finally {
             setIsLoading(false);
         }
@@ -177,14 +179,20 @@ const Auth = () => {
                     <form onSubmit={handleSubmit(onSubmit)}>
                         <Box sx={styles.fields}>
                             {isSignup && (
-                                <Field id="auth-name" label="Name">
+                                <Field id="auth-username" label="Username">
                                     <TextField
-                                        id="auth-name"
+                                        id="auth-username"
                                         fullWidth
-                                        autoComplete="name"
-                                        error={Boolean(errors.name)}
-                                        helperText={errors.name ? "Name is required" : ""}
-                                        {...register("name", { required: activeTab === 'signup' })}
+                                        autoComplete="off"
+                                        inputProps={{ maxLength: 24, autoCapitalize: "none", spellCheck: false }}
+                                        error={Boolean(errors.username)}
+                                        helperText={
+                                            errors.username?.message
+                                            || "Public, so not your real name or email. 3-24 letters, numbers or underscores."
+                                        }
+                                        {...register("username", {
+                                            validate: (val?: string) => !isSignup || (usernameError(val ?? '') ?? true),
+                                        })}
                                         disabled={busy}
                                         sx={styles.input}
                                     />

@@ -228,7 +228,12 @@ export const calendarStyles: Record<string, SystemStyleObject<Theme>> = {
     color: vault.accentText,
     fontSize: 12,
     fontWeight: 600,
-    whiteSpace: 'nowrap',
+    lineHeight: 1.3,
+    // Long labels ("You and 12 others going") wrap to two lines instead of
+    // overflowing the narrow wish column into the arrow.
+    maxWidth: '100%',
+    minWidth: 0,
+    '& svg': { flexShrink: 0 },
     [vaultMedia.mobile]: { padding: '7px 12px', fontSize: 14 },
   },
   dateCol: {
@@ -358,6 +363,7 @@ export const calendarStyles: Record<string, SystemStyleObject<Theme>> = {
     display: 'flex',
     flexWrap: 'wrap',
     gap: '6px',
+    minWidth: 0,
   },
   wishChip: {
     display: 'inline-flex',

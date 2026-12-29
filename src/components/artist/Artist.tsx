@@ -28,6 +28,7 @@ import { useSelector } from "react-redux";
 import { RootState } from "../../store/store";
 import ExternalLinkCard from './ExternalLinkCard';
 import SigningReports from './SigningReports';
+import CollectorPhotos from "./CollectorPhotos";
 import { ebaySearchUrl } from "../../utils/affiliateLinks";
 
 interface ArtistSocialLink {
@@ -738,6 +739,8 @@ const Artist = () => {
           <SigningReports artistName={artistByName.name} events={reportableEvents} />
 
           <EventsSection artistEvents={artistEvents} lastEvent={lastEventAttended} />
+
+          <CollectorPhotos key={artistByName.id} artistId={artistByName.id} artistName={artistByName.name} />
         </Box>
 
         <Box sx={artistStyles.sideColumn}>

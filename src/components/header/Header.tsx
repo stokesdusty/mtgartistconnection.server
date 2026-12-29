@@ -18,14 +18,15 @@ import {
   Divider,
 } from "@mui/material";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { List as ListIcon, SignOut, GearSix, Heart, Cards, Envelope, Sun, Moon, Shuffle, ClipboardText, UserPlus, MagnifyingGlass, ChartBar, CurrencyDollar, PaintBrush, Flag } from "@phosphor-icons/react";
+import { List as ListIcon, SignOut, GearSix, Heart, Cards, Envelope, Sun, Moon, Shuffle, ClipboardText, UserPlus, MagnifyingGlass, ChartBar, CurrencyDollar, PaintBrush, Flag, Images } from "@phosphor-icons/react";
 import { headerStyles } from '../../styles/header-styles';
 import { useColorMode } from '../../ColorModeContext';
 import { useSelector, useDispatch } from 'react-redux';
 import { useApolloClient, useQuery } from '@apollo/client';
 import { RootState } from '../../store/store';
 import { logout } from '../../store/auth-slice';
-import { GET_MY_ARTIST_ACCESS } from '../graphql/queries';
+import { clearUserData } from '../../utils/signOut';
+import { GET_MY_ARTIST_ACCESS, GET_PENDING_COLLECTION_PHOTO_COUNT } from '../graphql/queries';
 
 interface NavItem {
   label: string;
@@ -49,10 +50,12 @@ interface DrawerLink {
   label: string;
   to: string;
   icon: JSX.Element;
+  /** Shown as "N waiting" beside the label. */
+  count?: number | null;
 }
 
 const accountTools: DrawerLink[] = [
-  { label: "Your Signed Cards", to: "/yourcards", icon: <Cards size={20} weight="duotone" /> },
+  { label: "Your Collection", to: "/yourcards", icon: <Cards size={20} weight="duotone" /> },
   { label: "Following", to: "/following", icon: <Heart size={20} weight="duotone" /> },
   { label: "Signing Status Tracker", to: "/signingtracker", icon: <Envelope size={20} weight="duotone" /> },
   { label: "Artist Sheet Generator", to: "/artistsheet", icon: <ClipboardText size={20} weight="duotone" /> },
@@ -69,6 +72,7 @@ const adminTools: DrawerLink[] = [
   { label: "Analytics", to: "/analytics", icon: <ChartBar size={20} /> },
   { label: "Scan Event for Artists", to: "/scaneventartists", icon: <MagnifyingGlass size={20} /> },
   { label: "Review Signing Reports", to: "/reviewsigningreports", icon: <CurrencyDollar size={20} /> },
+  { label: "Review Photos", to: "/reviewphotos", icon: <Images size={20} /> },
   { label: "Group Orders", to: "/admin/group-orders", icon: <Flag size={20} /> },
 ];
 
@@ -93,6 +97,12 @@ const Header = () => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // Fetched fresh each time an admin opens the drawer, so the number is current.
+  const { data: photoQueue } = useQuery(GET_PENDING_COLLECTION_PHOTO_COUNT, {
+    skip: !isLoggedIn || !isAdmin || !drawerOpen,
+    fetchPolicy: 'no-cache',
+  });
+  const pendingPhotos: number | null = photoQueue?.pendingCollectionPhotoCount ?? null;
   const { mode, toggleColorMode } = useColorMode();
 
   const visibleNav = isLoggedIn ? [...navItems, dashboardItem] : navItems;
@@ -112,10 +122,8 @@ const Header = () => {
 
   const handleLogout = () => {
     dispatch(logout());
-    // Drop the previous user's cached data (e.g. `me`) so the next login can't see or save it
-    client.clearStore();
-    // clearStore() isn't picked up by apollo3-cache-persist, so drop the persisted copy too (key from index.tsx)
-    localStorage.removeItem('apollo-cache');
+    // Drop the previous user's cached and saved data so the next person can't see it
+    clearUserData(client);
     navigate('/');
     handleClose();
     setDrawerOpen(false);
@@ -147,11 +155,16 @@ const Header = () => {
     navigate(to);
   };
 
-  const renderDrawerLink = ({ label, to, icon }: DrawerLink) => (
+  const renderDrawerLink = ({ label, to, icon, count }: DrawerLink) => (
     <ListItem key={to} disablePadding>
-      <ListItemButton onClick={() => handleDrawerNavigate(to)} sx={headerStyles.drawerListItem}>
+      <ListItemButton
+        onClick={() => handleDrawerNavigate(to)}
+        aria-label={count ? `${label}, ${count} waiting` : undefined}
+        sx={headerStyles.drawerListItem}
+      >
         <ListItemIcon>{icon}</ListItemIcon>
         <ListItemText primary={label} primaryTypographyProps={{ sx: headerStyles.drawerItemText }} />
+        {!!count && <Box component="span" aria-hidden sx={headerStyles.drawerCount}>{count}</Box>}
       </ListItemButton>
     </ListItem>
   );
@@ -288,7 +301,9 @@ const Header = () => {
           <List sx={{ p: 1 }} subheader={<Box sx={headerStyles.drawerSubheader}>Account Tools</Box>}>
             {isLoggedIn && isVerifiedArtist && renderDrawerLink(artistDashboardLink)}
             {accountTools.map(renderDrawerLink)}
-            {isLoggedIn && isAdmin && adminTools.map(renderDrawerLink)}
+            {isLoggedIn && isAdmin && adminTools
+              .map((link) => (link.to === '/reviewphotos' ? { ...link, count: pendingPhotos } : link))
+              .map(renderDrawerLink)}
             <Divider sx={headerStyles.drawerDividerSpaced} />
             <ListItem disablePadding>
               <ListItemButton onClick={handleLogout} sx={headerStyles.drawerListItemLogout}>

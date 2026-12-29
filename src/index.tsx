@@ -12,8 +12,9 @@ import { persistCache, LocalStorageWrapper } from 'apollo3-cache-persist';
 import { Provider } from 'react-redux';
 import store from './store/store';
 import { logout, tokenRefreshed, refreshAccessToken } from './store/auth-slice';
+import { APOLLO_CACHE_KEY, clearUserData } from './utils/signOut';
 
-const CACHE_KEY = 'apollo-cache';
+const CACHE_KEY = APOLLO_CACHE_KEY;
 const CACHE_TS_KEY = 'apollo-cache-ts';
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -44,6 +45,7 @@ const errorLink = onError(({ graphQLErrors, operation, forward }) => {
       .then(newToken => {
         if (!newToken) {
           store.dispatch(logout());
+          clearUserData(client);
           observer.complete();
           return;
         }
@@ -59,6 +61,7 @@ const errorLink = onError(({ graphQLErrors, operation, forward }) => {
       })
       .catch(() => {
         store.dispatch(logout());
+        clearUserData(client);
         observer.complete();
       });
   });

@@ -50,7 +50,7 @@ const TermsOfService = () => {
             marginBottom: spacing.xxl,
             textAlign: 'center'
           }}>
-            Last Updated: October 11, 2026
+            Last Updated: December 28, 2026
           </Typography>
 
           <Typography sx={contentPageStyles.paragraph}>
@@ -109,6 +109,24 @@ const TermsOfService = () => {
           </Typography>
           <Typography sx={contentPageStyles.paragraph}>
             Registered users may submit signing reports describing what an artist charged for signatures and related services. You agree that your reports reflect your own first-hand experience and are accurate to the best of your knowledge, and that they will not include personal contact details, private information about any person, or statements you know to be false. Signing reports are shown publicly without your name. We may review, edit, decline to publish, or remove any report at our discretion, including at the request of the artist it describes. Reported prices are provided for general information only and are not confirmed by the artists or by MtG Artist Connection.
+          </Typography>
+          <Typography sx={contentPageStyles.paragraph}>
+            Registered users may upload photos of cards in their collection, such as signed cards, altered cards and painted artist proofs ("collection photos"). You may only upload a photo that you own or have permission to post. If someone else altered or painted the card, you must credit them when you upload it. Collection photos must also meet the Content Standards in Section 8.
+          </Typography>
+          <Typography sx={contentPageStyles.paragraph}>
+            If you choose to share a photo with "Anyone", our admins review it before anyone else can see it. We may decline any photo, or remove a photo we have already approved, at our discretion. When we do, we show you the reason on the Your collection page. A photo you keep to "Only me" is not sent for review and is not shown to other users.
+          </Typography>
+          <Typography sx={contentPageStyles.paragraph}>
+            The perpetual license above does not apply to collection photos. You keep ownership of your photos. By uploading one, you give MtG Artist Connection a non-exclusive, royalty-free license to store it for you, resize it and remove the information stored in the file, show it to our admins for review if you choose to share it, and, once it is approved and while your public collection page is on, show it on the website, including on your collection page, on the pages of the artists it's linked to and in previews of your collection page's link. We will not use your collection photos for anything else. This license ends when you delete the photo. If you make a photo private ("Only me"), our right to show it publicly ends and we keep it only so that you can see it. In either case we remove the public copy at the time, but copies already stored by browsers or our content delivery network may still be shown for up to an hour.
+          </Typography>
+          <Typography sx={contentPageStyles.paragraph}>
+            If you are an artist, or anyone else, and want a collection photo removed (for example, because it shows your work without permission), use "Report this photo" on it, or contact us as described in Section 9.
+          </Typography>
+          <Typography sx={contentPageStyles.paragraph}>
+            You can turn on a public collection page, which anyone can see, including people without an account. Your bio on it must meet the Content Standards in Section 8 and must not include emails, phone numbers, addresses or links.
+          </Typography>
+          <Typography sx={contentPageStyles.paragraph}>
+            Signed-in users can report a public collection page or photo to us. Only send a report if you believe it breaks these Terms, and describe the problem honestly. We may act on a report, or not, at our discretion, and we don't tell the page's owner who reported it.
           </Typography>
 
           <Typography variant="h2" sx={contentPageStyles.sectionTitle}>

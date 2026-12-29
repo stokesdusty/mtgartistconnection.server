@@ -34,7 +34,7 @@ import {
 const TOOLS = [
   {
     href: "/yourcards",
-    label: "Your Signed Cards",
+    label: "Your Collection",
     desc: "Track cards you've had signed at events",
     Icon: Cards,
   },
@@ -156,10 +156,8 @@ const Dashboard = () => {
 
   const recentFollowed = followedArtists.slice(-4).reverse();
 
-  const firstName =
-    authUser?.name?.split(" ")[0] ??
-    authUser?.email?.split("@")[0] ??
-    "there";
+  // Greets you by username; accounts no longer have a real name.
+  const greetingName = authUser?.username || "there";
 
   const stats = [
     { n: followCount, label: "Following", href: "/following" },
@@ -176,7 +174,7 @@ const Dashboard = () => {
           Your collection hub
         </MonoLabel>
         <Box component="h1" sx={styles.title}>
-          Hey, {firstName}.{" "}
+          Hey, {greetingName}.{" "}
           <Box component="span" sx={styles.titleFaint}>
             Welcome back.
           </Box>

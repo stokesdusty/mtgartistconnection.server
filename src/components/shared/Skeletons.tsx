@@ -340,7 +340,7 @@ export const DashboardSkeleton = () => (
   </SkeletonRoot>
 );
 
-// ─── Your cards ──────────────────────────────────────────────────────────────
+// ─── Your collection ──────────────────────────────────────────────────────────────
 
 // Header, totals, then artist rows laid out like the real table.
 export const YourCardsSkeleton = ({ rows = 8 }: { rows?: number }) => (

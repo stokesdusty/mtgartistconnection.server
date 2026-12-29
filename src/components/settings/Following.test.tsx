@@ -37,6 +37,8 @@ const meMock = (emailPreferences = prefs, followedArtists: string[] = ['Rebecca 
         monitoredStates: [],
         attendingEvents: [],
         discordName: '',
+        username: null,
+        usernameChangeableAt: null,
       },
     },
   },

@@ -9,23 +9,23 @@ export const USER_LOGIN = gql`
             user {
                 id
                 email
-                name
                 role
+                username
             }
         }
     }
 `;
 
 export const USER_SIGNUP = gql`
-    mutation signup($name:String!, $email:String!, $password:String!){
-        signup(name: $name, email: $email, password: $password){
+    mutation signup($email:String!, $password:String!, $username:String!){
+        signup(email: $email, password: $password, username: $username){
             token
             refreshToken
             user {
                 id
                 email
-                name
                 role
+                username
             }
         }
     }
@@ -705,6 +705,26 @@ export const LEAVE_GROUP_ORDER = gql`
     }
 `;
 
+export const SET_USERNAME = gql`
+    mutation setUsername($username: String!) {
+        setUsername(username: $username) {
+            id
+            username
+            usernameChangeableAt
+        }
+    }
+`;
+
+// Show (or hide) your username to the other people going to an event.
+export const SET_EVENT_NAME_SHARING = gql`
+    mutation setEventNameSharing($eventId: ID!, $sharing: Boolean!) {
+        setEventNameSharing(eventId: $eventId, sharing: $sharing) {
+            id
+            sharedEvents
+        }
+    }
+`;
+
 export const UPDATE_DISCORD_NAME = gql`
     mutation updateDiscordName($discordName: String) {
         updateDiscordName(discordName: $discordName) {
@@ -924,6 +944,65 @@ export const RESOLVE_GROUP_ORDER_REPORTS = gql`
     mutation resolveGroupOrderReports($orderId: ID!) {
         resolveGroupOrderReports(orderId: $orderId) {
             ${ADMIN_GROUP_ORDER_FIELDS}
+        }
+    }
+`;
+
+export const ADD_COLLECTION_PHOTO = gql`
+    mutation addCollectionPhoto($input: PhotoInput!, $base64Data: String!) {
+        addCollectionPhoto(input: $input, base64Data: $base64Data) { id version status }
+    }
+`;
+
+export const UPDATE_COLLECTION_PHOTO = gql`
+    mutation updateCollectionPhoto($id: ID!, $input: PhotoInput!, $base64Data: String) {
+        updateCollectionPhoto(id: $id, input: $input, base64Data: $base64Data) { id version status }
+    }
+`;
+
+export const DELETE_COLLECTION_PHOTO = gql`
+    mutation deleteCollectionPhoto($id: ID!) {
+        deleteCollectionPhoto(id: $id) { success message }
+    }
+`;
+
+// version is the one the admin was shown; the API refuses if the photo has changed since.
+export const REVIEW_COLLECTION_PHOTO = gql`
+    mutation reviewCollectionPhoto($id: ID!, $version: Int!, $status: String!, $rejectionReason: String, $artistIds: [ID!]) {
+        reviewCollectionPhoto(id: $id, version: $version, status: $status, rejectionReason: $rejectionReason, artistIds: $artistIds) {
+            success
+            message
+        }
+    }
+`;
+
+// ─── Public collections (SOCIAL_FEATURES.md, Part 3) ─────────────────────────
+export const SET_COLLECTION_PROFILE = gql`
+    mutation setCollectionProfile($bio: String, $isPublic: Boolean!, $showChecklist: Boolean!) {
+        setCollectionProfile(bio: $bio, isPublic: $isPublic, showChecklist: $showChecklist) {
+            id
+            username
+            bio
+            collectionPublic
+            checklistPublic
+        }
+    }
+`;
+
+export const REPORT_COLLECTION = gql`
+    mutation reportCollection($username: String!, $photoId: ID, $reason: String!) {
+        reportCollection(username: $username, photoId: $photoId, reason: $reason) {
+            success
+            message
+        }
+    }
+`;
+
+export const RESOLVE_COLLECTION_REPORT = gql`
+    mutation resolveCollectionReport($id: ID!) {
+        resolveCollectionReport(id: $id) {
+            success
+            message
         }
     }
 `;

@@ -7,7 +7,8 @@ import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import Settings from './Settings';
 import authReducer from '../../store/auth-slice';
 import { GET_CURRENT_USER } from '../graphql/queries';
-import { UPDATE_DISCORD_NAME, UPDATE_EMAIL_PREFERENCES } from '../graphql/mutations';
+import { SET_USERNAME, UPDATE_DISCORD_NAME, UPDATE_EMAIL_PREFERENCES } from '../graphql/mutations';
+import { GraphQLError } from 'graphql';
 
 const user = { id: 'u1', email: 'test@example.com', name: 'Test User', role: 'user' };
 
@@ -26,11 +27,17 @@ const prefs = {
   newArtistNotifications: false,
 };
 
-const meMock = (emailPreferences = prefs): MockedResponse => ({
+const meMock = (
+  emailPreferences = prefs,
+  { username = null, usernameChangeableAt = null }: { username?: string | null; usernameChangeableAt?: string | null } = {},
+): MockedResponse => ({
   request: { query: GET_CURRENT_USER },
   result: {
     data: {
-      me: { ...user, emailPreferences, followedArtists: [], monitoredStates: [], discordName: '' },
+      me: {
+        ...user, emailPreferences, followedArtists: [], monitoredStates: [], attendingEvents: [], discordName: '',
+        username, usernameChangeableAt,
+      },
     },
   },
 });
@@ -178,5 +185,85 @@ describe('Settings Discord name', () => {
     userEvent.click(screen.getByRole('button', { name: 'Save Discord Name' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Discord names are 2–32 characters');
+  });
+});
+
+describe('Settings public username', () => {
+  const usernameInput = () => screen.findByLabelText('Username');
+
+  it('saves a first username, as the server stores it', async () => {
+    renderSettings([
+      meMock(),
+      {
+        request: { query: SET_USERNAME, variables: { username: 'Quiet_Owl' } },
+        result: { data: { setUsername: { id: 'u1', username: 'quiet_owl', usernameChangeableAt: null } } },
+      },
+    ]);
+
+    const input = await usernameInput();
+    expect(screen.queryByText(/breaks any links to your collection/)).not.toBeInTheDocument();
+    userEvent.type(input, 'Quiet_Owl');
+    userEvent.click(screen.getByRole('button', { name: 'Save Username' }));
+
+    expect(await screen.findByText('Username saved')).toBeInTheDocument();
+    expect(input).toHaveValue('quiet_owl');
+  });
+
+  it('warns that changing it breaks shared collection links, then locks for 30 days', async () => {
+    const nextChange = '2099-03-23T12:00:00.000Z';
+    renderSettings([
+      meMock(prefs, { username: 'quiet_owl' }),
+      {
+        request: { query: SET_USERNAME, variables: { username: 'loud_owl' } },
+        result: { data: { setUsername: { id: 'u1', username: 'loud_owl', usernameChangeableAt: nextChange } } },
+      },
+    ]);
+
+    const input = await usernameInput();
+    expect(input).toHaveValue('quiet_owl');
+    expect(screen.getByText(/Changing it breaks any links to your collection that you've already shared/)).toBeInTheDocument();
+    // Nothing to save until it changes.
+    expect(screen.getByRole('button', { name: 'Change Username' })).toBeDisabled();
+
+    userEvent.clear(input);
+    userEvent.type(input, 'loud_owl');
+    userEvent.click(screen.getByRole('button', { name: 'Change Username' }));
+
+    expect(await screen.findByText('Username changed')).toBeInTheDocument();
+    expect(input).toBeDisabled();
+    expect(input).toHaveAccessibleDescription(/You can change it again on March 2[23], 2099./);
+  });
+
+  it('stays locked while the server says a change has to wait', async () => {
+    renderSettings([meMock(prefs, { username: 'quiet_owl', usernameChangeableAt: '2099-01-10T12:00:00.000Z' })]);
+
+    const input = await usernameInput();
+    expect(input).toBeDisabled();
+    expect(input).toHaveAccessibleDescription(/You can change it again on January (9|10|11), 2099./);
+    expect(screen.getByRole('button', { name: 'Change Username' })).toBeDisabled();
+  });
+
+  it('flags an invalid username without sending it', async () => {
+    renderSettings([meMock()]);
+
+    userEvent.type(await usernameInput(), 'no spaces');
+    userEvent.click(screen.getByRole('button', { name: 'Save Username' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Usernames can only use letters, numbers and underscores.');
+  });
+
+  it("shows the server's reason when the name is taken", async () => {
+    renderSettings([
+      meMock(),
+      {
+        request: { query: SET_USERNAME, variables: { username: 'quiet_owl' } },
+        result: { errors: [new GraphQLError('That username is taken.')] },
+      },
+    ]);
+
+    userEvent.type(await usernameInput(), 'quiet_owl');
+    userEvent.click(screen.getByRole('button', { name: 'Save Username' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('That username is taken.');
   });
 });

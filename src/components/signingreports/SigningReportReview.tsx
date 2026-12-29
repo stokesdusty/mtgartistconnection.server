@@ -22,7 +22,7 @@ const OUTLIER_FACTOR = 3;
 
 interface PendingReport extends SigningReport {
   createdAt: string;
-  submitterName: string | null;
+  submitterUsername: string | null;
   submitterApprovedCount: number;
   artistMedianPrice: number | null;
 }
@@ -76,7 +76,7 @@ const PendingReportCard = ({ report, onDone }: { report: PendingReport; onDone: 
       {(terms || extras) && <Box component="p" sx={styles.adminMeta}>{[terms, extras].filter(Boolean).join(" · ")}</Box>}
       {report.note && <Box component="p" sx={styles.reportNote}>"{report.note}"</Box>}
       <Box component="p" sx={styles.adminMeta}>
-        From {report.submitterName ?? "unknown user"} · {report.submitterApprovedCount} approved before · submitted{" "}
+        From {report.submitterUsername ?? "a user with no username"} · {report.submitterApprovedCount} approved before · submitted{" "}
         {new Date(report.createdAt).toLocaleDateString()}
       </Box>
 

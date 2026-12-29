@@ -6,8 +6,8 @@ import { GRAPHQL_URL } from '../config/api';
 interface User {
   id: string;
   email: string;
-  name: string;
   role: string;
+  username?: string | null;
 }
 
 interface AuthState {

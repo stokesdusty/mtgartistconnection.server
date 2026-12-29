@@ -244,6 +244,33 @@ describe('EventDetail', () => {
     expect(search.searchParams.get('endDate')).toBe('2099-10-25');
   });
 
+  it('keeps the placeholders until the artist images have loaded too', async () => {
+    renderPage('/calendar/e1', [mocks[0], mocks[1], { ...mocks[2], delay: 150 }, mocks[3]]);
+
+    // The event's artists are in (the panel counts them), but the image lookup isn't yet.
+    expect(await screen.findByText('2 confirmed')).toBeInTheDocument();
+    const section = screen.getByRole('region', { name: 'Artists attending' });
+    expect(within(section).queryByText('No artists confirmed yet')).not.toBeInTheDocument();
+    expect(section.querySelector('[aria-busy="true"]')).not.toBeNull();
+
+    const links = await within(section).findAllByRole('link');
+    expect(links.map((l) => l.textContent)).toEqual(['Rebecca Guay', 'Seb McKinnon']);
+    expect(within(section).queryByText('No artists confirmed yet')).not.toBeInTheDocument();
+  });
+
+  it("still lists the artists' names if their images fail to load", async () => {
+    renderPage('/calendar/e1', [
+      mocks[0], mocks[1], mocks[3],
+      { request: { query: GET_ARTIST_NAMES }, error: new Error('Network down') },
+    ]);
+
+    const section = await screen.findByRole('region', { name: 'Artists attending' });
+    const links = await within(section).findAllByRole('link');
+    expect(links.map((l) => l.textContent)).toEqual(['Rebecca Guay', 'Seb McKinnon']);
+    expect(within(section).queryByText('No artists confirmed yet')).not.toBeInTheDocument();
+    expect(within(section).queryByRole('img')).not.toBeInTheDocument();
+  });
+
   it('shows a not-found message with a way back', async () => {
     renderPage('/calendar/missing', [
       mocks[0],

@@ -184,7 +184,6 @@ export const GET_CURRENT_USER = gql`
     query {
         me {
             id
-            name
             email
             role
             emailPreferences {
@@ -198,6 +197,36 @@ export const GET_CURRENT_USER = gql`
             monitoredStates
             attendingEvents
             discordName
+            username
+            usernameChangeableAt
+        }
+    }
+`;
+
+// The signed-in user's username and the events they show it for.
+export const GET_MY_EVENT_SHARING = gql`
+    query myEventSharing {
+        me {
+            id
+            username
+            sharedEvents
+        }
+    }
+`;
+
+// Who's going to an event. Only answered for signed-in users who are going themselves.
+// Fetch with fetchPolicy "no-cache": other people's usernames must not end up in the
+// Apollo cache, which is saved to localStorage.
+export const GET_EVENT_ATTENDEES = gql`
+    query eventAttendees($eventId: ID!) {
+        eventAttendees(eventId: $eventId) {
+            total
+            sharedCount
+            attendees {
+                username
+                isMe
+                publicPhotoCount
+            }
         }
     }
 `;
@@ -561,7 +590,7 @@ export const GET_PENDING_SIGNING_REPORTS = gql`
         pendingSigningReports(limit: $limit) {
             ${SIGNING_REPORT_FIELDS}
             createdAt
-            submitterName
+            submitterUsername
             submitterApprovedCount
             artistMedianPrice
         }
@@ -695,21 +724,126 @@ export const GET_MY_DISCORD_NAME = gql`
         me {
             id
             discordName
+            username
         }
     }
 `;
 
 // Admin review of group orders: reports, and disabling.
 export const ADMIN_GROUP_ORDER_FIELDS = `
-            id name status createdAt organizerName organizerEmail organizerDiscordName inviteToken
+            id name status createdAt organizerUsername organizerEmail organizerDiscordName inviteToken
             participantCount cardCount openReportCount disabled disabledReason
-            reports { id reason reporterName reporterEmail createdAt resolvedAt }
+            reports { id reason reporterUsername reporterEmail createdAt resolvedAt }
 `;
 
 export const GET_ADMIN_GROUP_ORDERS = gql`
     query adminGroupOrders($reportedOnly: Boolean) {
         adminGroupOrders(reportedOnly: $reportedOnly) {
             ${ADMIN_GROUP_ORDER_FIELDS}
+        }
+    }
+`;
+
+// Our artists, with what's needed to match a Scryfall printing's artist to them.
+export const GET_ARTISTS_FOR_MATCHING = gql`
+    query artistsForMatching {
+        artistNames {
+            id
+            name
+            scryfall_name
+            alternate_names
+        }
+    }
+`;
+
+export const GET_MY_USERNAME = gql`
+    query myUsername {
+        me {
+            id
+            username
+        }
+    }
+`;
+
+// imageUrl is a signed link that works for 10 minutes: always fetch with "no-cache".
+export const COLLECTION_PHOTO_FIELDS = `
+    id version kind scryfallId cardName artistName artistIds set collectorNumber
+    creditName signedAt note isPublic status rejectionReason imageUrl width height createdAt
+`;
+
+export const GET_MY_COLLECTION_PHOTOS = gql`
+    query myCollectionPhotos {
+        myCollectionPhotos { ${COLLECTION_PHOTO_FIELDS} }
+    }
+`;
+
+// Admin review queue. Signed image links expire after 10 minutes: always "no-cache".
+export const GET_PENDING_COLLECTION_PHOTOS = gql`
+    query pendingCollectionPhotos($limit: Int) {
+        pendingCollectionPhotos(limit: $limit) {
+            ${COLLECTION_PHOTO_FIELDS}
+            submitterUsername
+            submitterApprovedCount
+        }
+    }
+`;
+
+export const GET_PENDING_COLLECTION_PHOTO_COUNT = gql`
+    query pendingCollectionPhotoCount {
+        pendingCollectionPhotoCount
+    }
+`;
+
+// ─── Public collections (SOCIAL_FEATURES.md, Part 3) ─────────────────────────
+// Public photo links go through the CDN and don't expire, so these can be cached.
+export const PUBLIC_PHOTO_FIELDS = `
+    id kind cardName artistName artistIds set collectorNumber creditName signedAt note imageUrl width height createdAt
+`;
+
+export const GET_PUBLIC_COLLECTION = gql`
+    query publicCollection($username: String!, $kind: String, $offset: Int, $limit: Int) {
+        publicCollection(username: $username, kind: $kind, offset: $offset, limit: $limit) {
+            username
+            bio
+            counts { signed altered painted_ap }
+            hasMore
+            photos { ${PUBLIC_PHOTO_FIELDS} }
+        }
+    }
+`;
+
+export const GET_ARTIST_COLLECTION_PHOTOS = gql`
+    query artistCollectionPhotos($artistId: ID!, $limit: Int) {
+        artistCollectionPhotos(artistId: $artistId, limit: $limit) {
+            id kind cardName creditName signedAt imageUrl width height username
+        }
+    }
+`;
+
+// The Your collection panel: the settings, plus whether there's a username to share.
+export const GET_MY_COLLECTION_PROFILE = gql`
+    query myCollectionProfile {
+        me {
+            id
+            username
+            bio
+            collectionPublic
+            checklistPublic
+        }
+    }
+`;
+
+// Admin. The photo is the admin view with a signed link: always "no-cache".
+export const GET_COLLECTION_REPORTS = gql`
+    query collectionReports {
+        collectionReports {
+            id
+            username
+            photoId
+            reason
+            reporterUsername
+            createdAt
+            photo { id version kind cardName status imageUrl }
         }
     }
 `;

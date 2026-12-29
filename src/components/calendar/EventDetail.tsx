@@ -7,7 +7,7 @@ import { ArrowLeft, ArrowUpRight, Bed, CaretDown, Calendar, CheckCircle, Downloa
 import { useMemo, useState } from "react";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import { useAttendingEvents } from "../../hooks/useAttendingEvents";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { downloadICalFile, generateGoogleCalendarUrl, generateOutlookCalendarUrl } from "../../utils/calendarExport";
 import { daysUntil, eventHotelStay, eventStatusLabel, formatDateRangeWithYear } from "../../utils/eventDates";
 import { goingLabel } from "../../utils/goingLabel";
@@ -18,7 +18,8 @@ import Slab from "../shared/Slab";
 import { SkeletonBar } from "../shared/Skeletons";
 import { LiveDot } from "../shared/GlowPill";
 import EventShopSection from "./EventShopSection";
-import SegmentedControl from "../shared/SegmentedControl";
+import SegmentedControl, { SegmentOption } from "../shared/SegmentedControl";
+import EventAttendees from "./EventAttendees";
 
 const backLink = (
   <Box sx={styles.backRow}>
@@ -29,39 +30,43 @@ const backLink = (
   </Box>
 );
 
-type EventTab = 'artists' | 'cards';
+type EventTab = 'artists' | 'cards' | 'attendees';
+
+const tabFromParam = (param: string | null): EventTab =>
+  param === 'cards' || param === 'attendees' ? param : 'artists';
 
 const EventDetail = () => {
   const { eventId } = useParams<{ eventId: string }>();
   const [calendarMenuAnchor, setCalendarMenuAnchor] = useState<null | HTMLElement>(null);
   const [searchParams, setSearchParams] = useSearchParams();
-  // "?tab=cards" opens the shopping tab directly, so it can be linked to.
-  const tab: EventTab = searchParams.get('tab') === 'cards' ? 'cards' : 'artists';
+  // "?tab=cards" and "?tab=attendees" open those tabs directly, so they can be linked to.
+  const requestedTab = tabFromParam(searchParams.get('tab'));
   // The shop fetches from Scryfall, so it only mounts once opened; it then stays
   // mounted (hidden) so switching tabs keeps the chosen artist and loaded cards.
-  const [shopOpened, setShopOpened] = useState(tab === 'cards');
+  const [shopOpened, setShopOpened] = useState(requestedTab === 'cards');
 
   const handleTabChange = (next: EventTab) => {
     if (next === 'cards') setShopOpened(true);
     const params = new URLSearchParams(searchParams);
-    if (next === 'cards') params.set('tab', 'cards');
-    else params.delete('tab');
+    if (next === 'artists') params.delete('tab');
+    else params.set('tab', next);
     setSearchParams(params, { replace: true });
   };
 
   const navigate = useNavigate();
+  const location = useLocation();
   const { isLoggedIn, attendingIds, toggleAttending } = useAttendingEvents();
   const [attendError, setAttendError] = useState(false);
 
   const { data: eventsData, error: eventError, loading: eventLoading } = useQuery(GET_SIGNINGEVENTS);
 
-  const { data: artistData, error: artistError, loading: artistLoading } = useQuery(GET_ARTISTSBYEVENTID, {
+  const { data: artistData, error: artistError } = useQuery(GET_ARTISTSBYEVENTID, {
     variables: { eventId },
     skip: !eventId,
     fetchPolicy: 'cache-and-network',
   });
 
-  const { data: allArtistsData } = useQuery(GET_ARTIST_NAMES);
+  const { data: allArtistsData, error: allArtistsError } = useQuery(GET_ARTIST_NAMES);
 
   const { data: goingData, refetch: refetchGoingCount } = useQuery(GET_EVENT_GOING_COUNT, {
     variables: { eventId },
@@ -75,13 +80,21 @@ const EventDetail = () => {
     return eventsData.signingEvent.find((e: any) => e.id === eventId);
   }, [eventsData, eventId]);
 
+  // The event's artists are only known once both lists have arrived; until then the
+  // grid shows placeholders rather than "No artists confirmed yet". If the image lookup
+  // fails the names still show, just without pictures.
+  const artistNamesSettled = !!allArtistsData?.artistNames || !!allArtistsError;
+  const artistsReady = !!artistData?.mapArtistToEventByEventId && artistNamesSettled;
+
   // Map artist names to their full data (including filename for images), A–Z
   const artistsWithImages = useMemo(() => {
-    if (!artistData?.mapArtistToEventByEventId || !allArtistsData?.artistNames) return [];
+    if (!artistData?.mapArtistToEventByEventId) return [];
+    if (!allArtistsData?.artistNames && !allArtistsError) return [];
+    const artistNames: { name: string; filename?: string | null }[] = allArtistsData?.artistNames ?? [];
 
     return artistData.mapArtistToEventByEventId
       .map((eventArtist: any) => {
-        const fullArtist = allArtistsData.artistNames.find(
+        const fullArtist = artistNames.find(
           (a: any) => a.name === eventArtist.artistName
         );
         return {
@@ -90,14 +103,15 @@ const EventDetail = () => {
         };
       })
       .sort((a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name));
-  }, [artistData, allArtistsData]);
+  }, [artistData, allArtistsData, allArtistsError]);
 
   usePageTitle(event?.name ?? "Event");
 
   const handleAttendToggle = () => {
     if (!eventId) return;
     if (!isLoggedIn) {
-      navigate("/auth");
+      // Back to this event (and tab) after signing in.
+      navigate(`/auth?redirect=${encodeURIComponent(location.pathname + location.search)}`);
       return;
     }
     setAttendError(false);
@@ -193,6 +207,22 @@ const EventDetail = () => {
   const confirmedCount = artistData?.mapArtistToEventByEventId?.length;
   // Shopping only makes sense before the event, once we know who's coming.
   const showShop = !isPast && artistsWithImages.length > 0;
+  // Attendees work before any artists are confirmed, but not once the event is over.
+  const showAttendees = !isPast;
+  const showTabs = showShop || showAttendees;
+  // A linked tab that doesn't apply (yet) falls back to the artists.
+  const tab: EventTab =
+    (requestedTab === 'cards' && !showShop) || (requestedTab === 'attendees' && !showAttendees) ? 'artists' : requestedTab;
+  const tabOptions: SegmentOption<EventTab>[] = [
+    { value: 'artists', label: `Artists · ${artistsReady ? artistsWithImages.length : '–'}`, ariaLabel: artistsReady ? `Artists · ${artistsWithImages.length}` : 'Artists' },
+    ...(showShop ? [{ value: 'cards' as const, label: 'Bring cards to sign', shortLabel: 'Cards to sign' }] : []),
+    ...(showAttendees
+      ? [{
+          value: 'attendees' as const,
+          label: goingCount === undefined ? 'Attendees' : `Attendees · ${goingCount}`,
+        }]
+      : []),
+  ];
   const hotelStay = event.city ? eventHotelStay(event.startDate, event.endDate) : null;
   const isAttending = attendingIds.has(event.id);
 
@@ -330,12 +360,9 @@ const EventDetail = () => {
 
       <Box sx={styles.artistsSection}>
         <Box sx={styles.sectionHeader}>
-          {showShop ? (
+          {showTabs ? (
             <SegmentedControl
-              options={[
-                { value: 'artists', label: `Artists · ${artistsWithImages.length}` },
-                { value: 'cards', label: 'Bring cards to sign', shortLabel: 'Cards to sign' },
-              ]}
+              options={tabOptions}
               value={tab}
               onChange={handleTabChange}
               aria-label="Event sections"
@@ -343,21 +370,21 @@ const EventDetail = () => {
           ) : (
             <Box component="h2" id="artists-attending" sx={styles.sectionTitle}>Artists attending</Box>
           )}
-          {artistsWithImages.length > 1 && (!showShop || tab === 'artists') && (
+          {artistsWithImages.length > 1 && (!showTabs || tab === 'artists') && (
             <MonoLabel size={11} tracking="tight" sx={styles.sortHint}>A–Z</MonoLabel>
           )}
         </Box>
 
-        <Box component="section" aria-label="Artists attending" hidden={showShop && tab !== 'artists'}>
+        <Box component="section" aria-label="Artists attending" hidden={showTabs && tab !== 'artists'}>
 
-          {artistLoading && artistsWithImages.length === 0 ? (
+          {artistError && !artistData ? (
+            <Box component="p" sx={styles.errorMessage}>Error loading artists</Box>
+          ) : !artistsReady ? (
             <Box sx={styles.grid} aria-busy="true">
               {Array.from({ length: 4 }, (_, i) => (
                 <Slab key={i} aspectRatio="1" />
               ))}
             </Box>
-          ) : artistError ? (
-            <Box component="p" sx={styles.errorMessage}>Error loading artists</Box>
           ) : (
             <Box sx={styles.grid}>
               {artistsWithImages.length > 0 ? (
@@ -395,6 +422,19 @@ const EventDetail = () => {
         {showShop && (shopOpened || tab === 'cards') && (
           <Box hidden={tab !== 'cards'}>
             <EventShopSection artists={artistsWithImages.map((a: { name: string }) => a.name)} />
+          </Box>
+        )}
+
+        {showAttendees && tab === 'attendees' && (
+          <Box component="section" aria-label="Who's going">
+            <EventAttendees
+              eventId={event.id}
+              isLoggedIn={isLoggedIn}
+              isAttending={isAttending}
+              goingCount={goingCount}
+              onAttend={handleAttendToggle}
+              attendError={attendError}
+            />
           </Box>
         )}
       </Box>

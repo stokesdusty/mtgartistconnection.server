@@ -1,4 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react';
+import { GET_PENDING_COLLECTION_PHOTO_COUNT } from '../graphql/queries';
 import { renderWithProviders } from '../../test-utils';
 import Header from './Header';
 import Footer from '../home/Footer';
@@ -29,8 +30,31 @@ describe('Header', () => {
     expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/dashboard');
     fireEvent.click(screen.getByRole('button', { name: 'open account menu' }));
     expect(screen.getByText('fan@example.com')).toBeInTheDocument();
-    expect(screen.getByText('Your Signed Cards')).toBeInTheDocument();
+    expect(screen.getByText('Your Collection')).toBeInTheDocument();
     expect(screen.queryByText('Add Artist')).toBeNull();
+    expect(screen.queryByText('Review Photos')).toBeNull();
+  });
+
+  const admin = {
+    auth: { isLoggedIn: true, token: 't', refreshToken: 'r', user: { email: 'admin@example.com', role: 'admin' } },
+  };
+  const countMock = (count: number) => ({
+    request: { query: GET_PENDING_COLLECTION_PHOTO_COUNT },
+    result: { data: { pendingCollectionPhotoCount: count } },
+  });
+
+  it('shows admins the photo review link with the number waiting', async () => {
+    renderWithProviders(<Header />, { preloadedState: admin, mocks: [countMock(3)] });
+    fireEvent.click(screen.getByRole('button', { name: 'open account menu' }));
+    expect(await screen.findByRole('button', { name: 'Review Photos, 3 waiting' })).toBeInTheDocument();
+    expect(screen.getByText('Review Signing Reports')).toBeInTheDocument();
+  });
+
+  it('shows no number when nothing is waiting', async () => {
+    renderWithProviders(<Header />, { preloadedState: admin, mocks: [countMock(0)] });
+    fireEvent.click(screen.getByRole('button', { name: 'open account menu' }));
+    expect(await screen.findByText('Review Photos')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /waiting/ })).toBeNull();
   });
 });
 

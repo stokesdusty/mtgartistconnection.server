@@ -50,7 +50,7 @@ const PrivacyPolicy = () => {
             marginBottom: spacing.xxl,
             textAlign: 'center'
           }}>
-            Last Updated: October 11, 2026
+            Last Updated: December 28, 2026
           </Typography>
 
           <Typography sx={contentPageStyles.paragraph}>
@@ -64,12 +64,80 @@ const PrivacyPolicy = () => {
             We may collect several types of information from and about users of our website, including:
           </Typography>
           <Box component="ul" sx={{ paddingLeft: spacing.xxl, marginBottom: spacing.lg, '& li': { marginBottom: spacing.sm, color: colors.text.secondary, lineHeight: 1.6 } }}>
-            <li>Personal information such as name and email address when voluntarily provided</li>
+            <li>Your email address, which you give us when you create an account. We don't ask for your real name. If you created your account before we stopped asking, we still have the name you gave then, but it isn't shown to anyone, including you.</li>
             <li>Usage information about your activity on our website</li>
+            <li>A public username you choose, and the signing events you mark that you're going to, including which of those events you choose to show your username for</li>
+            <li>Photos of your cards that you choose to upload, with the details you add to them (the card, whether it's signed, altered or a painted artist proof, where it was signed or who made it, a note, the artists it's linked to, and who can see it)</li>
+            <li>Whether your public collection page is on, and the short bio you choose to show on it</li>
+            <li>Reports you send us about a public collection or photo, with the reason you give</li>
             <li>Signing reports you choose to submit about artists' prices. These are linked to your account so you can manage them and so we can prevent abuse, but they are shown publicly without your name or any other identifying information</li>
             <li>Device information including your IP address, browser type, and operating system</li>
             <li>Usage data collected via Google Analytics, including pages visited, time on site, and general geographic region — this data is aggregated and not linked to your identity</li>
           </Box>
+
+          <Typography variant="h2" sx={contentPageStyles.sectionTitle}>
+            Usernames and Event Attendance
+          </Typography>
+          <Typography sx={contentPageStyles.paragraph}>
+            You choose a public username when you create an account (or later, in Settings). It is separate from your email address, which we never show to other users. When you mark that you're going to a signing event, other people only see how many people are going, not who.
+          </Typography>
+          <Typography sx={contentPageStyles.paragraph}>
+            For each event you're going to, you can choose to show your username to other signed-in users who have also marked that they're going to that event. Nobody else can see it, including people who are not signed in. It is off unless you turn it on, and it is no longer shown once the event has ended. If your public collection page is on, your username in that list links to it, with the number of photos on it.
+          </Typography>
+          <Typography sx={contentPageStyles.paragraph}>
+            To stop showing your username for an event, open the event's Attendees tab and choose "Hide my name", or unmark "I'm going", which also turns it off. You can change your username in Settings once every 30 days.
+          </Typography>
+          <Typography sx={contentPageStyles.paragraph}>
+            When you ask to join a group order, its organizer sees your username, and your Discord name if you add one. An organizer can also add someone without an account as a guest, using a name and Discord name the organizer enters. Our admins see the email address and username of a group order's organizer, and of anyone who reports an order.
+          </Typography>
+
+          <Typography variant="h2" sx={contentPageStyles.sectionTitle}>
+            Card Photos
+          </Typography>
+          <Typography sx={contentPageStyles.paragraph}>
+            When you upload a photo of a card, we store:
+          </Typography>
+          <Box component="ul" sx={{ paddingLeft: spacing.xxl, marginBottom: spacing.lg, '& li': { marginBottom: spacing.sm, color: colors.text.secondary, lineHeight: 1.6 } }}>
+            <li>The photo</li>
+            <li>The card's details: its name, set and collector number, the artist credited on the card, and the artists on our site it's linked to</li>
+            <li>Whether it's a signed card, an altered card or a painted artist proof, where it was signed or who altered or painted it, and any note you add</li>
+            <li>Who can see it, whether it has been approved, and the reason if it was declined</li>
+          </Box>
+          <Typography sx={contentPageStyles.paragraph}>
+            Photos are linked to your account, and are shown to other people only with your username. We don't keep the file you upload. We resize it and save a new copy without the location data, camera details and other information stored in the original file.
+          </Typography>
+          <Typography sx={contentPageStyles.paragraph}>
+            Photos are kept in private storage. If you choose "Only me", nobody else can see the photo on the site and it is not sent for review. If you choose "Anyone", it needs approval first: our admins see the photo, its details and your username so they can review it, and nobody else can see it until it's approved. Once it's approved, and while your public collection page is on (see below), we keep a public copy, and the photo and its details are shown on the site with your username. While the page is off, approved photos aren't shown to anyone else and have no public copy. Your email address and other account details are never shown with a photo.
+          </Typography>
+          <Typography sx={contentPageStyles.paragraph}>
+            If an admin declines a photo, or later removes one that was approved, you'll see the reason on the Your collection page. Changing an approved photo takes it off public pages until it has been approved again.
+          </Typography>
+          <Typography sx={contentPageStyles.paragraph}>
+            To delete a photo, open Your collection, find it under Your photos and choose Delete. This removes the photo, its details and any public copy. To stop sharing a photo but keep it, choose Edit and change "Who can see it?" to "Only me", which removes its public copy. Public copies already loaded by browsers or our content delivery network may still be shown for up to an hour. To enforce upload limits, we keep a record of when you uploaded each photo for 2 days.
+          </Typography>
+          <Typography sx={contentPageStyles.paragraph}>
+            When you search for a card on the photo form, your browser sends what you type to Scryfall, a third-party Magic: The Gathering card database, which also receives your IP address. We don't send Scryfall your name, email address or any other account details.
+          </Typography>
+
+          <Typography variant="h2" sx={contentPageStyles.sectionTitle}>
+            Public Collection Page
+          </Typography>
+          <Typography sx={contentPageStyles.paragraph}>
+            Your public collection page is off unless you turn it on, under Public collection on the Your collection page, and you need a username first. While it's on, anyone can see it at www.mtgartistconnection.com/u/your-username, including people who don't have an account. It shows your username, your bio if you add one, how many approved photos you have of each kind, and your approved photos with their details. Your approved photos are also shown on the pages of the artists they're linked to.
+          </Typography>
+          <Typography sx={contentPageStyles.paragraph}>
+            Your bio can be up to 160 characters and can't include emails, phone numbers, addresses or links. When you use Copy link, you get www.mtgartistconnection.com/c/your-username. If you share that link somewhere like Discord, the preview shows your username, your bio, your photo counts and your newest approved photo. The cards you track on Your collection, such as signed cards and your wishlist, aren't shown on your public page.
+          </Typography>
+          <Typography sx={contentPageStyles.paragraph}>
+            Turning the page off hides it, removes your photos from artists' pages and deletes their public copies. Copies already loaded by browsers or our content delivery network may still be shown for up to an hour, and link previews for up to a minute.
+          </Typography>
+
+          <Typography variant="h2" sx={contentPageStyles.sectionTitle}>
+            Reports
+          </Typography>
+          <Typography sx={contentPageStyles.paragraph}>
+            If you're signed in, you can report a public collection page or one of its photos. We store your account, what you reported, the reason you give, when you sent it, and when an admin dealt with it and which admin. Our admins see your username with the report. The owner of the page isn't told who reported it. We keep reports after they're dealt with, so we can see repeated problems.
+          </Typography>
 
           <Typography variant="h2" sx={contentPageStyles.sectionTitle}>
             How We Use Your Information

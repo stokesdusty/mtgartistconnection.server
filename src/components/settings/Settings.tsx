@@ -11,13 +11,15 @@ import { Navigate } from "react-router-dom";
 import { RootState } from "../../store/store";
 import { login } from "../../store/auth-slice";
 import { useMutation, useQuery } from "@apollo/client";
-import { UPDATE_PASSWORD, UPDATE_EMAIL_PREFERENCES, UPDATE_DISCORD_NAME } from "../graphql/mutations";
+import { UPDATE_PASSWORD, UPDATE_EMAIL_PREFERENCES, UPDATE_DISCORD_NAME, SET_USERNAME } from "../graphql/mutations";
+import { formatChangeDate, normalizeUsername, usernameError } from "../../utils/usernames";
 import { GET_CURRENT_USER } from "../graphql/queries";
 import { settingsStyles as styles } from "../../styles/settings-styles";
 import MonoLabel from "../shared/MonoLabel";
 import { SettingsSkeleton } from "../shared/Skeletons";
 import MySigningReports from "./MySigningReports";
 import { discordNameError } from "../../utils/groupOrders";
+import { apiErrorMessage } from "../../utils/apiErrors";
 
 const PREFERENCE_LABELS = {
   siteUpdates: "Receive site update emails",
@@ -180,12 +182,13 @@ const Settings = () => {
                 <MonoLabel component="dt" tracking="tight">Email</MonoLabel>
                 <Box component="dd" sx={styles.infoValue}>{user?.email}</Box>
               </Box>
-              <Box sx={styles.infoRow}>
-                <MonoLabel component="dt" tracking="tight">Name</MonoLabel>
-                <Box component="dd" sx={styles.infoValue}>{user?.name}</Box>
-              </Box>
             </Box>
           </Box>
+
+          <UsernamePanel
+            initial={userData?.me?.username ?? ""}
+            changeableAt={userData?.me?.usernameChangeableAt ?? null}
+          />
 
           <DiscordNamePanel initial={userData?.me?.discordName ?? ""} />
 
@@ -273,6 +276,92 @@ const Settings = () => {
 
 // ── Sub-components ────────────────────────────────────────────────────────────
 
+/**
+ * The public handle shown to other people going to an event (and, later, on a public
+ * collection). Picking the first one is free; after that it can change once every 30 days.
+ */
+function UsernamePanel({ initial, changeableAt: initialChangeableAt }: { initial: string; changeableAt: string | null }) {
+  const [saved, setSaved] = useState(initial);
+  const [username, setUsername] = useState(initial);
+  const [changeableAt, setChangeableAt] = useState<string | null>(initialChangeableAt);
+  const [touched, setTouched] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [saveUsername, { loading }] = useMutation(SET_USERNAME);
+  const locked = !!saved && !!changeableAt && new Date(changeableAt).getTime() > Date.now();
+  const unchanged = normalizeUsername(username) === saved;
+  const inputError = touched && !unchanged ? usernameError(username) : null;
+
+  const save = async () => {
+    setError("");
+    setSuccess("");
+    setTouched(true);
+    const invalid = usernameError(username);
+    if (invalid) {
+      setError(invalid);
+      return;
+    }
+    try {
+      const { data } = await saveUsername({ variables: { username: username.trim() } });
+      const next = data?.setUsername?.username ?? normalizeUsername(username);
+      setSaved(next);
+      setUsername(next);
+      setChangeableAt(data?.setUsername?.usernameChangeableAt ?? null);
+      setSuccess(saved ? "Username changed" : "Username saved");
+    } catch (err: any) {
+      setError(apiErrorMessage(err, "Couldn't save your username"));
+    }
+  };
+
+  return (
+    <Box component="section" aria-labelledby="settings-username" sx={styles.panel}>
+      <Box component="h2" id="settings-username" sx={styles.sectionTitle}>
+        Public username
+      </Box>
+      <Box component="p" sx={styles.sectionIntro}>
+        Shown instead of your name when you choose to let other people going to an event see you'll be there.
+        Pick something that isn't your real name or email.
+      </Box>
+      {saved && (
+        <Box component="p" sx={styles.sectionIntro}>
+          You can change it once every 30 days. Changing it breaks any links to your collection that you've
+          already shared, and the old name may be taken by someone else.
+        </Box>
+      )}
+      <Message error={error} success={success} />
+      <Box sx={styles.fields}>
+        <Box sx={styles.field}>
+          <Box component="label" htmlFor="settings-username-input" sx={styles.fieldLabel}>
+            <MonoLabel tracking="tight">Username</MonoLabel>
+          </Box>
+          <TextField
+            id="settings-username-input"
+            fullWidth
+            size="small"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            onBlur={() => setTouched(true)}
+            placeholder="e.g. quiet_owl"
+            disabled={locked || loading}
+            inputProps={{ maxLength: 24, autoComplete: "off", autoCapitalize: "none", spellCheck: false }}
+            helperText={
+              inputError ??
+              (locked && changeableAt
+                ? `You can change it again on ${formatChangeDate(changeableAt)}.`
+                : "3-24 letters, numbers or underscores.")
+            }
+            error={!!inputError}
+            sx={styles.input}
+          />
+        </Box>
+      </Box>
+      <Button sx={styles.button} onClick={save} disabled={locked || loading || unchanged}>
+        {saved ? "Change Username" : "Save Username"}
+      </Button>
+    </Box>
+  );
+}
+
 /** Used to match people up in group orders, which are coordinated on Discord. */
 function DiscordNamePanel({ initial }: { initial: string }) {
   const [discordName, setDiscordName] = useState(initial);
@@ -293,7 +382,7 @@ function DiscordNamePanel({ initial }: { initial: string }) {
       setDiscordName(data?.updateDiscordName?.discordName ?? "");
       setSuccess(discordName.trim() ? "Discord name saved" : "Discord name removed");
     } catch (err: any) {
-      setError(err.message || "Couldn't save your Discord name");
+      setError(apiErrorMessage(err, "Couldn't save your Discord name"));
     }
   };
 

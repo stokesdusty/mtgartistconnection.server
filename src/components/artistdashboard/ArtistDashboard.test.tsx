@@ -10,6 +10,9 @@ import authReducer from '../../store/auth-slice';
 import { GET_ARTIST_DASHBOARD, GET_ARTIST_EDIT_LOG } from '../graphql/queries';
 import { UPDATE_ARTIST_PROFILE } from '../graphql/mutations';
 
+// These tests type a lot; with every suite running in parallel they can pass Jest's 5s default.
+jest.setTimeout(20000);
+
 const user = { id: 'u1', email: 'artist@example.com', name: 'Artist', role: 'user' };
 const loggedInState = { auth: { isLoggedIn: true, token: 'token', refreshToken: 'refresh', user } };
 const loggedOutState = { auth: { isLoggedIn: false, token: null, refreshToken: null, user: null } };

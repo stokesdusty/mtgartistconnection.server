@@ -7,12 +7,14 @@ import { useSelector } from "react-redux";
 import { ArrowRight, CaretDown, CaretUp } from "@phosphor-icons/react";
 import { RootState } from "../../store/store";
 import { useQuery } from "@apollo/client";
-import { GET_MY_CARD_COLLECTION } from "../graphql/queries";
+import { GET_MY_CARD_COLLECTION, GET_MY_COLLECTION_PHOTOS } from "../graphql/queries";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import { yourCardsStyles as styles } from "../../styles/your-cards-styles";
 import MonoLabel from "../shared/MonoLabel";
 import { YourCardsSkeleton } from "../shared/Skeletons";
 import WishlistShop from "./WishlistShop";
+import YourPhotos from "../collection/YourPhotos";
+import PublicCollectionPanel from "../collection/PublicCollectionPanel";
 
 interface CollectionItem {
   id: string;
@@ -111,7 +113,7 @@ const SortHeader = ({
 };
 
 const YourCards = () => {
-  usePageTitle("Your Cards");
+  usePageTitle("Your Collection");
   const isLoggedIn = useSelector((state: RootState) => state.auth.isLoggedIn);
   const [sortKey, setSortKey] = useState<SortKey>("name");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
@@ -129,6 +131,11 @@ const YourCards = () => {
   const { data, loading } = useQuery(GET_MY_CARD_COLLECTION, {
     skip: !isLoggedIn,
     fetchPolicy: 'network-only',
+  });
+  // Signed photo links expire after 10 minutes, so photos are never cached.
+  const photos = useQuery(GET_MY_COLLECTION_PHOTOS, {
+    skip: !isLoggedIn,
+    fetchPolicy: 'no-cache',
   });
 
   if (!isLoggedIn) {
@@ -162,10 +169,11 @@ const YourCards = () => {
           {artists.length} {artists.length === 1 ? 'artist' : 'artists'} · {items.length} {items.length === 1 ? 'card' : 'cards'}
         </MonoLabel>
         <Box component="h1" sx={styles.title}>
-          Your cards
+          Your collection
         </Box>
 
         {artists.length === 0 ? (
+          // People with photos but no tracked cards still see their photos below.
           <EmptyState
             headline="No cards tracked yet"
             body="Visit an artist's page and mark cards as signed, wishlisted, or artist proofs."
@@ -221,6 +229,18 @@ const YourCards = () => {
             {wishlistItems.length > 0 && <WishlistShop items={wishlistItems} />}
           </>
         )}
+
+        <PublicCollectionPanel
+          photos={photos.data?.myCollectionPhotos ?? []}
+          reloadPhotos={() => photos.refetch()}
+        />
+
+        <YourPhotos
+          photos={photos.data?.myCollectionPhotos ?? []}
+          loading={photos.loading}
+          failed={!!photos.error}
+          reload={() => photos.refetch()}
+        />
       </Box>
     </Box>
   );

@@ -1,0 +1,125 @@
+# Social features
+
+## Rules
+- Usernames: 3-24 characters, lowercase letters, digits and underscores, unique. Chosen by
+  the user, never copied from their name, email or Discord name. Reserve admin, support,
+  moderator, staff, wizards, mtgartistconnection and similar.
+  - New accounts choose one at signup. Existing accounts have none until they turn on
+    event name sharing or a public collection; the API refuses both without a username.
+  - Unique index is partial (only documents that have a username).
+  - A username can be changed at most once every 30 days. Picking the first one (at signup
+    or later) doesn't start the wait, so a typo can be fixed straight away; saving the same
+    name again doesn't count as a change. `me.usernameChangeableAt` says when the next
+    change is allowed (null if now).
+- Attendee names: off by default, chosen per event. Only signed-in people who marked
+  "I'm going" to that event can see them. Everyone else sees only the count, as today.
+  Unmarking "I'm going" turns name sharing off. Once the event has ended, no names are
+  returned.
+  - "Ended" means from 00:00 UTC two days after the event's endDate (endDate has no time
+    zone, so this is after the end date everywhere).
+  - setEventAttendance(attending: false) also removes the event from sharedEvents.
+  - The client always fetches attendee lists fresh (network-only) and never keeps them in
+    the persisted Apollo cache.
+- Photo kinds: signed, altered, painted_ap.
+- Photo status: private (only the owner), pending, approved, rejected. Every photo that
+  other people could see needs admin approval first. There are no trusted users who skip it.
+- Changing an approved photo's image or details, or making a private photo public, sets it
+  to pending and takes it off public pages until it's approved again.
+- Private, pending and rejected images must never have a public URL.
+  - Every photo is stored in a separate private bucket (S3_PRIVATE_BUCKET: all public
+    access blocked, no CloudFront). The owner and admins see it through signed URLs that
+    work for 10 minutes. With no S3_PRIVATE_BUCKET, uploads are refused; there is never a
+    fallback to the public bucket.
+  - Only approval copies the image to the public bucket, under a new random key
+    (collection-photos/<uuid>.jpg) with Cache-Control max-age=3600. Leaving the approved
+    state, deleting the photo, or (Part 3) the collection going private deletes the public
+    copy; the 1-hour cache means it stops being served soon after, with no CDN invalidation.
+  - `npm run dev:local` stores photos in a gitignored .local-photos/ folder instead; that
+    mode refuses to run in production.
+- Uploads: the frontend shrinks photos to fit the 1 MB request limit, which stays as it is
+  for non-admins. The server decodes the real bytes (sharp), accepts only PNG, JPEG and WebP
+  up to 40 million pixels, applies the EXIF rotation, resizes to at most 1400px on the long
+  side and saves a JPEG with no metadata, so location data is always removed.
+- Artists: the photo form has an artist search box over the site's own artists. The user
+  picks one or more (for "A & B" cards); it is pre-filled from the card's Scryfall artist
+  when that matches name, scryfall_name or alternate_names. Photos store artistIds; admins
+  can correct them during review.
+- Public collections are off by default. A public page shows only the username, bio,
+  approved photos and, if the owner opts in, their card checklist. Never the account name,
+  email, Discord name, user id or events.
+  - Card checklist (the /yourcards data): off by default, its own setting, only shown while
+    the collection is public. Shows signed, foil-signed, artist proof and foil AP cards,
+    with wishlist cards listed separately. No approval needed (no images).
+- Approved photos also appear on the card artist's page, but only while the owner's
+  collection is public.
+- Private data is enforced by the API, not just hidden in the UI.
+
+## Limits
+- Photo uploads (new photos and replaced images): 20 per user per day; at most 300 photos per
+  user.
+- reportCollection: 10 per user per day; one open report per reporter per collection or
+  photo.
+- Username changes: once every 30 days.
+- publicCollection and eventAttendees: 120 per IP per minute.
+
+## API
+New on `me` (UserType): username, usernameChangeableAt, bio, collectionPublic,
+checklistPublic, sharedEvents.
+
+Part 1
+- signup gains username: String! (validated as above)
+- mutation setUsername(username: String!): UserType
+- mutation setEventNameSharing(eventId: ID!, sharing: Boolean!): UserType
+- query eventAttendees(eventId: ID!): { total, sharedCount,
+    attendees { username isMe publicPhotoCount } }
+  publicPhotoCount is null unless that person's collection is public.
+
+Part 2
+- PhotoInput: kind, scryfallId, cardName, artistName, artistIds, set, collectorNumber,
+  creditName, signedAt, note, isPublic
+  (artistName is Scryfall's text; artistIds is what links the photo to artist pages)
+- CollectionPhotoType: id, version, the PhotoInput fields, status, rejectionReason,
+  imageUrl, width, height, createdAt
+- mutation addCollectionPhoto(input: PhotoInput!, base64Data: String!): CollectionPhotoType
+- mutation updateCollectionPhoto(id: ID!, input: PhotoInput!, base64Data: String):
+    CollectionPhotoType
+- mutation deleteCollectionPhoto(id: ID!): MutationResponseType
+- query myCollectionPhotos: [CollectionPhotoType]
+- artistNames also returns id, scryfall_name and alternate_names, so the photo form can
+  match a printing's Scryfall artist to ours (only queries that ask for them get them).
+- admin query pendingCollectionPhotos(limit: Int): photos plus submitterUsername and
+  submitterApprovedCount
+- admin query pendingCollectionPhotoCount: Int
+- admin mutation reviewCollectionPhoto(id: ID!, version: Int!, status: String!,
+    rejectionReason: String, artistIds: [ID!]): MutationResponseType
+  - Oldest pending first. Private photos never appear and can never be approved.
+  - Applies only if version still matches what the admin saw; otherwise "This photo
+    changed. Reload and look again."
+  - approved: pending only. Copies to the public bucket first; a failed copy leaves it
+    pending; if the photo changed during the copy, the copy is deleted.
+  - rejected: pending, or approved (a take-down, which deletes the public copy). Needs a
+    reason of up to 280 characters, which the owner sees.
+  - Records reviewedBy and reviewedAt.
+
+Part 3
+- mutation setCollectionProfile(bio: String, isPublic: Boolean!, showChecklist: Boolean!):
+    UserType
+- query publicCollection(username: String!, kind: String, offset: Int, limit: Int):
+    { username, bio, counts { signed altered painted_ap }, photos, hasMore, checklist }
+  checklist is null unless the owner turned it on; otherwise
+  { owned [card + signedNonfoil signedFoil artistProof artistProofFoil], wishlist [card] }
+- query artistCollectionPhotos(artistId: ID!, limit: Int): approved photos with the
+  owner's username
+- mutation reportCollection(username: String!, photoId: ID, reason: String!):
+    MutationResponseType
+- admin query collectionReports and admin mutation resolveCollectionReport(id: ID!)
+- Shared link: www.mtgartistconnection.com/c/<username>. An Amplify rewrite (above the
+  catch-all, like /join/<token>) sends it to the API's /share/collection/<username>, which
+  serves the Discord preview and forwards to the site page at /u/<username>.
+- Approved photos only have a public copy while the owner's collection is public: approval
+  copies only then, turning the collection on copies approved photos, and turning it off
+  deletes the copies. Public queries also check the setting.
+
+## Also
+- Update the privacy policy (PrivacyPolicy.tsx) for usernames, public collections,
+  photos, checklists and attendee names.

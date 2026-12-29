@@ -10,14 +10,14 @@ import { ORDER_STATUS_LABELS, OrderStatus } from "../../utils/groupOrders";
 import MonoLabel from "../shared/MonoLabel";
 import { ErrorMessage, formatShortDate, GroupOrderPage, useAction } from "./GroupOrderParts";
 
-interface AdminReport { id: string; reason: string; reporterName: string | null; reporterEmail: string | null; createdAt: string | null; resolvedAt: string | null }
+interface AdminReport { id: string; reason: string; reporterUsername: string | null; reporterEmail: string | null; createdAt: string | null; resolvedAt: string | null }
 
 interface AdminOrder {
   id: string;
   name: string;
   status: OrderStatus;
   createdAt: string | null;
-  organizerName: string | null;
+  organizerUsername: string | null;
   organizerEmail: string | null;
   organizerDiscordName: string | null;
   inviteToken: string | null;
@@ -77,7 +77,7 @@ function AdminOrderCard({ order }: { order: AdminOrder }) {
         </Box>
       </Box>
       <Box component="p" sx={styles.sectionIntro}>
-        {order.organizerName ?? 'Unknown'} · {order.organizerEmail ?? 'no email'}
+        {order.organizerUsername ?? 'No username'} · {order.organizerEmail ?? 'no email'}
         {order.organizerDiscordName && ` · Discord ${order.organizerDiscordName}`}
         {` · ${order.participantCount} ${order.participantCount === 1 ? 'person' : 'people'} · ${order.cardCount} cards`}
         {order.inviteToken && <> · <Box component={RouterLink} to={`/tracker/join/${order.inviteToken}`} sx={styles.eventLink}>Invite page</Box></>}
@@ -91,7 +91,7 @@ function AdminOrderCard({ order }: { order: AdminOrder }) {
             <Box component="li" key={r.id} sx={[styles.personRow, { display: 'block' }]}>
               <Box component="p" sx={styles.longText}>{r.reason}</Box>
               <Box component="p" sx={styles.personMeta}>
-                {r.reporterName ?? 'Unknown'} ({r.reporterEmail ?? 'no email'}) · {formatShortDate(r.createdAt)}
+                {r.reporterUsername ?? 'No username'} ({r.reporterEmail ?? 'no email'}) · {formatShortDate(r.createdAt)}
                 {r.resolvedAt ? ` · reviewed ${formatShortDate(r.resolvedAt)}` : ''}
               </Box>
             </Box>

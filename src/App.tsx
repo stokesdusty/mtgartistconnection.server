@@ -5,6 +5,8 @@ import { LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 
 import { login, logout, tokenRefreshed, refreshAccessToken, getTokenExpiry } from "./store/auth-slice";
+import { useApolloClient } from "@apollo/client";
+import { clearUserData } from "./utils/signOut";
 import { RootState } from "./store/store";
 import { LoadingProvider } from "./LoadingContext";
 import { ColorModeProvider } from "./ColorModeContext";
@@ -35,6 +37,9 @@ const ContactPage = lazy(() => import(/* webpackChunkName: "contact" */ "./compo
 const Settings = lazy(() => import(/* webpackChunkName: "settings" */ "./components/settings/Settings"));
 const Following = lazy(() => import(/* webpackChunkName: "following" */ "./components/settings/Following"));
 const YourCards = lazy(() => import(/* webpackChunkName: "your-cards" */ "./components/settings/YourCards"));
+const CollectionPhotoPage = lazy(() => import(/* webpackChunkName: "collection-photo" */ "./components/collection/CollectionPhotoPage"));
+// Public collections: work signed out (SOCIAL_FEATURES.md, Part 3)
+const PublicCollection = lazy(() => import(/* webpackChunkName: "public-collection" */ "./components/collection/PublicCollection"));
 const SigningTracker = lazy(() => import(/* webpackChunkName: "signing-tracker" */ "./components/signingtracker/SigningTracker"));
 const ArtistSheet = lazy(() => import(/* webpackChunkName: "artist-sheet" */ "./components/artistsheet/ArtistSheet"));
 // Group orders ("signing runs"): organizer setup and dashboard, invite links, and the participant view
@@ -56,6 +61,7 @@ const AddArtistToEvent = lazy(() => import(/* webpackChunkName: "admin-add-artis
 const RemoveArtistFromEvent = lazy(() => import(/* webpackChunkName: "admin-remove-artist-from-event" */ "./components/blogs/RemoveArtistFromEvent"));
 const AnalyticsDashboard = lazy(() => import(/* webpackChunkName: "admin-analytics" */ "./components/analytics/AnalyticsDashboard"));
 const SigningReportReview = lazy(() => import(/* webpackChunkName: "admin-signing-reports" */ "./components/signingreports/SigningReportReview"));
+const PhotoReview = lazy(() => import(/* webpackChunkName: "admin-photo-review" */ "./components/collectionreview/PhotoReview"));
 const AdminGroupOrders = lazy(() => import(/* webpackChunkName: "admin-group-orders" */ "./components/grouporders/AdminGroupOrders"));
 const ScanEventArtists = lazy(() => import(/* webpackChunkName: "admin-scan-event-artists" */ "./components/blogs/ScanEventArtists"));
 
@@ -74,6 +80,7 @@ function App() {
   const authUser = useSelector((state: RootState) => state.auth.user);
   const isAdmin = authUser?.role === 'admin';
   const dispatch = useDispatch();
+  const client = useApolloClient();
 
   useEffect(() => {
     const storedToken = localStorage.getItem("token");
@@ -93,11 +100,12 @@ function App() {
             dispatch(tokenRefreshed(newToken));
           } else {
             dispatch(logout());
+            clearUserData(client);
           }
         });
       }
     }
-  }, [dispatch, isLoggedIn]);
+  }, [dispatch, isLoggedIn, client]);
 
   return (
     <ColorModeProvider>
@@ -134,6 +142,9 @@ function App() {
                   <Route path="/contact" element={<ContactPage />} />
                   <Route path="/settings" element={<Settings />} />
                   <Route path="/yourcards" element={<YourCards />} />
+                  <Route path="/yourcards/photos/new" element={<CollectionPhotoPage />} />
+                  <Route path="/yourcards/photos/:photoId" element={<CollectionPhotoPage />} />
+                  <Route path="/u/:username" element={<PublicCollection />} />
                   <Route path="/following" element={<Following />} />
                   <Route path="/signingtracker" element={<SigningTracker />} />
                   <Route path="/artistsheet" element={<ArtistSheet />} />
@@ -153,6 +164,7 @@ function App() {
                     <Route path="/analytics" element={<AnalyticsDashboard />} />
                     <Route path="/scaneventartists" element={<ScanEventArtists />} />
                     <Route path="/reviewsigningreports" element={<SigningReportReview />} />
+                    <Route path="/reviewphotos" element={<PhotoReview />} />
                     <Route path="/admin/group-orders" element={<AdminGroupOrders />} />
                   </>}
                 </Routes>

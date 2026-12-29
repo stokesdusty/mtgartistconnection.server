@@ -199,6 +199,19 @@ export const headerStyles: Record<string, SxProps<Theme>> = {
       '& .MuiListItemIcon-root, & .MuiListItemText-primary': { color: colors.accent.red },
     },
   },
+  // Items waiting for an admin, e.g. photos to review.
+  drawerCount: {
+    flex: 'none',
+    minWidth: 22,
+    padding: '1px 7px',
+    borderRadius: vaultRadii.pill,
+    backgroundColor: vault.accent,
+    color: vault.onAccent,
+    fontSize: 12,
+    fontWeight: 700,
+    textAlign: 'center',
+    fontVariantNumeric: 'tabular-nums',
+  },
   drawerItemText: {
     fontSize: 14,
     fontWeight: 500,

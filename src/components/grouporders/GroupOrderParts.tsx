@@ -3,6 +3,7 @@ import { Box } from "@mui/material";
 import { Link as RouterLink } from "react-router-dom";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { groupOrderStyles as styles } from "../../styles/group-order-styles";
+import { apiErrorMessage } from "../../utils/apiErrors";
 
 export const BackLink = ({ to = '/signingtracker', children = 'Signing tracker' }: { to?: string; children?: ReactNode }) => (
   <Box component={RouterLink} to={to} sx={styles.backLink}>
@@ -46,7 +47,7 @@ export function useAction() {
     try {
       await action();
     } catch (err) {
-      setError((err as Error).message);
+      setError(apiErrorMessage(err));
     } finally {
       setBusy(false);
     }

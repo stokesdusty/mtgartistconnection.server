@@ -74,10 +74,10 @@ describe('deleting an order', () => {
 
 describe('admin review', () => {
   const adminOrder = (extra: Record<string, unknown> = {}) => ({
-    id: 'o1', name: 'IX run', status: 'open', createdAt: '2099-09-01T00:00:00.000Z', organizerName: 'Runner', organizerEmail: 'runner@test.local',
+    id: 'o1', name: 'IX run', status: 'open', createdAt: '2099-09-01T00:00:00.000Z', organizerUsername: 'Runner', organizerEmail: 'runner@test.local',
     organizerDiscordName: 'card.runner', inviteToken: 'tok123', participantCount: 3, cardCount: 12, openReportCount: 1,
     disabled: false, disabledReason: null,
-    reports: [{ id: 'r1', reason: 'Asked for payment by gift card', reporterName: 'Alice', reporterEmail: 'alice@test.local', createdAt: '2099-09-02T00:00:00.000Z', resolvedAt: null }],
+    reports: [{ id: 'r1', reason: 'Asked for payment by gift card', reporterUsername: 'Alice', reporterEmail: 'alice@test.local', createdAt: '2099-09-02T00:00:00.000Z', resolvedAt: null }],
     ...extra,
   });
 

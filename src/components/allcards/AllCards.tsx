@@ -41,6 +41,7 @@ import FilterChip from "../shared/FilterChip";
 import PriceChip, { formatCents } from "../shared/PriceChip";
 import { usePriceClickLogger } from "../../hooks/usePriceClickLogger";
 import { cardKingdomUrl, manapoolUrl, PricePlatform, tcgplayerProductUrl } from "../../utils/affiliateLinks";
+import { normalizeArtistName } from "../../utils/artistNames";
 
 interface Card {
   related_uris: any;
@@ -119,20 +120,6 @@ interface CollectionItem {
   artistProof: boolean;
   artistProofFoil: boolean;
 }
-
-const normalizeArtistName = (str: string) =>
-  str
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/\./g, " ")
-    .replace(/-/g, " ")
-    .replace(/"/g, "")
-    .replace(/[()]/g, "")
-    .replace(/'/g, " ")
-    .replace(/,/g, "")
-    .replace(/\s+/g, "")
-    .trim();
 
 const COLLECTION_FIELDS = [
   { field: 'artistProof',    Icon: DeviceMobileCamera,  label: 'Artist Proof (nonfoil)', shortLabel: 'AP',       color: colors.accent.blue },
