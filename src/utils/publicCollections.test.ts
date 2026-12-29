@@ -37,8 +37,8 @@ describe('filterCount', () => {
 
 describe('bioError', () => {
   it('allows 160 characters and no contact details', () => {
-    expect(bioError('x'.repeat(160))).toBeNull();
-    expect(bioError('x'.repeat(161))).toBe('Keep your bio to 160 characters.');
+    expect(bioError('x'.repeat(240))).toBeNull();
+    expect(bioError('x'.repeat(241))).toBe('Keep your bio to 240 characters.');
     for (const bio of ['mail me@example.com', 'see https://x.test', 'www.example.com', 'call 916 555 0134']) {
       expect(bioError(bio)).toBe("Your bio can't include emails, phone numbers, addresses or links.");
     }

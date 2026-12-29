@@ -4,7 +4,7 @@ import { siteOrigin } from './groupOrders';
 // Public collections (SOCIAL_FEATURES.md, Part 3). Limits must match
 // services/publicCollections.ts in the webservice.
 
-export const MAX_BIO_LENGTH = 160;
+export const MAX_BIO_LENGTH = 240;
 export const COLLECTION_PAGE_SIZE = 24;
 export const ARTIST_PAGE_PHOTOS = 8;
 export const MIN_REPORT_REASON = 10;
