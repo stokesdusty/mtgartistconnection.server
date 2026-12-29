@@ -147,7 +147,7 @@ const YourPhotos = ({
         </Box>
       </Box>
       <Box component="p" sx={styles.sectionIntro}>
-        Signed cards, alters and painted artist proofs. An admin approves each one before anyone else can see it.
+        Signed cards, alters and artist proofs. An admin approves each one before anyone else can see it.
         {items.length > 1 && " Drag a photo by its handle to change the order. Your public page uses the same order."}
       </Box>
 

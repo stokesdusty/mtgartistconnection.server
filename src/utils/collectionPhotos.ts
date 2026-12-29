@@ -27,7 +27,7 @@ export function photoShapeError(width: number, height: number): string | null {
 export const PHOTO_KIND_OPTIONS: { value: PhotoKind; label: string }[] = [
   { value: 'signed', label: 'Signed card' },
   { value: 'altered', label: 'Altered card' },
-  { value: 'painted_ap', label: 'Painted AP' },
+  { value: 'painted_ap', label: 'Artist proof' },
 ];
 
 export const kindLabel = (kind: string) =>

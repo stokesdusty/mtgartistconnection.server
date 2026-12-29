@@ -76,6 +76,9 @@ const PhotoForm = ({ photo, onReloadImage }: { photo?: CollectionPhoto; onReload
   const [error, setError] = useState("");
   const [saved, setSaved] = useState<PhotoStatus | null>(null);
   const [artistsTouched, setArtistsTouched] = useState(!!photo);
+  // An artist proof's painter starts as the card's artist and follows it until edited.
+  // A saved photo keeps the painter it has.
+  const [painterTouched, setPainterTouched] = useState(!!photo);
   const fileInput = useRef<HTMLInputElement>(null);
   const savedHeading = useRef<HTMLHeadingElement>(null);
 
@@ -100,6 +103,20 @@ const PhotoForm = ({ photo, onReloadImage }: { photo?: CollectionPhoto; onReload
     const matched = matchArtists(cardArtist, artists).map((a) => a.id);
     if (matched.length) setValues((v) => ({ ...v, artistIds: matched }));
   }, [artists, artistsTouched, cardArtist, values.artistIds.length]);
+
+  useEffect(() => {
+    if (painterTouched || values.kind !== "painted_ap") return;
+    const painter = cardArtist ?? "";
+    if (values.credit !== painter) setValues((v) => ({ ...v, credit: painter }));
+  }, [painterTouched, values.kind, cardArtist, values.credit]);
+
+  /** Leaving artist proof drops the painter filled in for it, so it isn't kept as an alterer or a place. */
+  const chooseKind = (kind: PhotoKind) =>
+    setValues((v) => ({
+      ...v,
+      kind,
+      credit: !painterTouched && v.kind === "painted_ap" && kind !== "painted_ap" ? "" : v.credit,
+    }));
 
   const set = <K extends keyof PhotoFormValues>(key: K, value: PhotoFormValues[K]) =>
     setValues((v) => ({ ...v, [key]: value }));
@@ -187,6 +204,7 @@ const PhotoForm = ({ photo, onReloadImage }: { photo?: CollectionPhoto; onReload
     setPreview(null);
     setAttempted(false);
     setArtistsTouched(false);
+    setPainterTouched(false);
     setSaved(null);
     if (fileInput.current) fileInput.current.value = "";
   };
@@ -255,7 +273,7 @@ const PhotoForm = ({ photo, onReloadImage }: { photo?: CollectionPhoto; onReload
             aria-label="What is it?"
             options={PHOTO_KIND_OPTIONS}
             value={values.kind}
-            onChange={(kind) => set("kind", kind)}
+            onChange={chooseKind}
           />
         </Box>
       </Box>
@@ -355,10 +373,16 @@ const PhotoForm = ({ photo, onReloadImage }: { photo?: CollectionPhoto; onReload
             <TextField
               id="photo-credit"
               value={values.credit}
-              onChange={(e) => set("credit", e.target.value)}
+              onChange={(e) => {
+                if (values.kind === "painted_ap") setPainterTouched(true);
+                set("credit", e.target.value);
+              }}
               error={attempted && credit.required && !values.credit.trim()}
               placeholder={values.kind === "signed" ? "e.g. MagicCon Las Vegas 2025, or by mail" : "Their name or handle"}
               inputProps={{ maxLength: MAX_CREDIT_LENGTH }}
+              helperText={values.kind === "painted_ap" && !painterTouched && cardArtist
+                ? "Filled in with the card's artist. Change it if someone else painted it."
+                : undefined}
               sx={settingsStyles.input}
             />
           </Box>

@@ -60,7 +60,7 @@ describe('the page', () => {
     expect(screen.getByText('Collection · 32 photos')).toBeInTheDocument();
 
     const filters = screen.getByRole('group', { name: 'Show photos of' });
-    expect(within(filters).getAllByRole('button').map((b) => b.textContent)).toEqual(['All · 32', 'Signed · 30', 'Altered · 1', 'Painted APs · 1']);
+    expect(within(filters).getAllByRole('button').map((b) => b.textContent)).toEqual(['All · 32', 'Signed · 30', 'Altered · 1', 'Artist proofs · 1']);
     expect(within(filters).getByRole('button', { name: /All/ })).toHaveAttribute('aria-pressed', 'true');
 
     const grid = screen.getByRole('list', { name: "alice_cards's photos" });
@@ -72,7 +72,9 @@ describe('the page', () => {
     expect(tiles[0]).toHaveTextContent('Signed at MagicCon Chicago');
     expect(tiles[1]).toHaveTextContent('Altered card');
     expect(tiles[1]).toHaveTextContent('Altered by Kaja Foglio');
-    expect(tiles[2]).toHaveTextContent('Painted by Terese Nielsen');
+    expect(tiles[2]).toHaveTextContent('Artist proof');
+    // Who painted it isn't shown.
+    expect(tiles[2]).not.toHaveTextContent('Terese Nielsen');
     expect(within(tiles[0]).getByRole('img', { hidden: true })).toHaveAttribute('src', 'https://cdn.test/collection-photos/p1.jpg');
   });
 
@@ -80,7 +82,7 @@ describe('the page', () => {
     renderPage([collectionMock()]);
     await screen.findByRole('heading', { level: 1, name: 'alice_cards' });
     await waitFor(() => expect(document.title).toBe("alice_cards's collection | MtG Artist Connection"));
-    expect(document.querySelector('meta[name="description"]')).toHaveAttribute('content', 'Old-border cards, mostly Tedin. · 32 photos of signed cards, alters and painted artist proofs.');
+    expect(document.querySelector('meta[name="description"]')).toHaveAttribute('content', 'Old-border cards, mostly Tedin. · 32 photos of signed cards, alters and artist proofs.');
     expect(document.querySelector('link[rel="canonical"]')).toHaveAttribute('href', 'https://www.mtgartistconnection.com/u/alice_cards');
   });
 
@@ -237,7 +239,10 @@ describe('the photo viewer', () => {
 describe('reporting', () => {
   it('sends signed-out visitors to sign in, and back to the report', async () => {
     renderPage([collectionMock()]);
-    userEvent.click(await screen.findByRole('button', { name: 'Report the photo of Sol Ring' }));
+    // Tiles have no Report link of their own; one photo is reported from its larger view.
+    expect(screen.queryByRole('button', { name: /Report the photo/ })).not.toBeInTheDocument();
+    userEvent.click(await screen.findByRole('button', { name: 'View larger: Signed card, Sol Ring' }));
+    userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Report this photo' }));
     expect(await screen.findByText(/Sign in page/)).toHaveTextContent(`Sign in page?redirect=${encodeURIComponent('/u/alice_cards?report=p1')}`);
   });
 

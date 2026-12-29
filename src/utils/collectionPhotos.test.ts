@@ -65,7 +65,7 @@ describe('toPhotoInput', () => {
     });
   });
 
-  it('sends the credit as who made it for alters and painted APs', () => {
+  it('sends the credit as who made it for alters and artist proofs', () => {
     expect(toPhotoInput(values({ kind: 'altered', credit: 'Alter Ego' }))).toMatchObject({ creditName: 'Alter Ego', signedAt: '' });
     expect(toPhotoInput(values({ kind: 'painted_ap', credit: 'The Artist' }))).toMatchObject({ creditName: 'The Artist', signedAt: '' });
   });

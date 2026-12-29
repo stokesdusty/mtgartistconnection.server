@@ -124,7 +124,7 @@ it('asks for fresh links only once while a reload is running', async () => {
   renderWithProviders(<YourPhotos photos={PHOTOS} loading={false} failed={false} reload={reload} />, { preloadedState: signedIn });
   fireEvent.error(screen.getByAltText("Signed card: Gaea's Liege"));
   fireEvent.error(screen.getByAltText('Signed card: Time Walk'));
-  fireEvent.error(screen.getByAltText('Painted AP: Sol Ring'));
+  fireEvent.error(screen.getByAltText('Artist proof: Sol Ring'));
   await waitFor(() => expect(reload).toHaveBeenCalled());
   expect(reload).toHaveBeenCalledTimes(1);
   // No new links came back, so the images give up rather than retrying forever.

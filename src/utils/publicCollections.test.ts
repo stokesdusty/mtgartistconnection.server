@@ -23,7 +23,8 @@ describe('creditLine', () => {
     expect(creditLine({ kind: 'signed', signedAt: 'MagicCon Chicago', creditName: null })).toBe('Signed at MagicCon Chicago');
     expect(creditLine({ kind: 'signed', signedAt: '', creditName: null })).toBeNull();
     expect(creditLine({ kind: 'altered', signedAt: null, creditName: 'Kaja Foglio' })).toBe('Altered by Kaja Foglio');
-    expect(creditLine({ kind: 'painted_ap', signedAt: null, creditName: 'Terese Nielsen' })).toBe('Painted by Terese Nielsen');
+    // Who painted an artist proof isn't shown publicly.
+    expect(creditLine({ kind: 'painted_ap', signedAt: null, creditName: 'Terese Nielsen' })).toBeNull();
   });
 });
 

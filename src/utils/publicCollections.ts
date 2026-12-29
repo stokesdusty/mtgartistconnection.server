@@ -56,7 +56,7 @@ export const KIND_FILTERS: { value: KindFilter; label: string }[] = [
   { value: 'all', label: 'All' },
   { value: 'signed', label: 'Signed' },
   { value: 'altered', label: 'Altered' },
-  { value: 'painted_ap', label: 'Painted APs' },
+  { value: 'painted_ap', label: 'Artist proofs' },
 ];
 
 export const filterCount = (counts: PhotoCounts, filter: KindFilter) =>
@@ -83,8 +83,9 @@ export const collectionShareUrl = (username: string, location: Pick<Location, 'h
 /** "Signed at GP Vegas", "Altered by Kaja Foglio", or null. */
 export function creditLine(photo: Pick<PublicPhoto, 'kind' | 'creditName' | 'signedAt'>): string | null {
   if (photo.kind === 'signed') return photo.signedAt ? `Signed at ${photo.signedAt}` : null;
-  if (!photo.creditName) return null;
-  return photo.kind === 'altered' ? `Altered by ${photo.creditName}` : `Painted by ${photo.creditName}`;
+  // Who painted an artist proof is kept, but public pages don't show it.
+  if (photo.kind !== 'altered' || !photo.creditName) return null;
+  return `Altered by ${photo.creditName}`;
 }
 
 /** The first problem with a report's reason, or null. */

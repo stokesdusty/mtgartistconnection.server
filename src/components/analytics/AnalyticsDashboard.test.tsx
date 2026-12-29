@@ -43,7 +43,7 @@ it('shows what happened in the range and how things stand now', async () => {
 it('breaks photos down by type and lists review outcomes, leaving out zeros', async () => {
     renderWithProviders(<AnalyticsDashboard />, { mocks, preloadedState: admin });
     expect(await screen.findByText('Signed card')).toBeInTheDocument();
-    expect(screen.getByText('Painted artist proof')).toBeInTheDocument();
+    expect(screen.getByText('Artist proof')).toBeInTheDocument();
     expect(await screen.findByText('Approved')).toBeInTheDocument();
     expect(screen.getByText('Declined')).toBeInTheDocument();
     expect(screen.getByText('Collection turned off')).toBeInTheDocument();

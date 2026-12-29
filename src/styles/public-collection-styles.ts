@@ -92,14 +92,6 @@ export const publicCollectionStyles: Record<string, SystemStyleObject<Theme>> = 
     ...focusRing,
     '&:focus-visible': { outline: `2px solid ${vault.accent}`, outlineOffset: -2 },
   },
-  tileFooter: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: '8px',
-    marginTop: 'auto',
-    paddingTop: '6px',
-  },
   linkButton: {
     padding: '4px 0',
     border: 0,

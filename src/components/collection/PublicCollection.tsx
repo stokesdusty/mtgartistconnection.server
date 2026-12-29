@@ -171,8 +171,8 @@ const PublicCollection = () => {
   const total = collection.total;
   const countText = plural(total, "photo");
   const description = collection.bio
-    ? `${collection.bio} · ${countText} of signed cards, alters and painted artist proofs.`
-    : `${collection.username}'s collection: ${countText} of signed cards, alters and painted artist proofs.`;
+    ? `${collection.bio} · ${countText} of signed cards, alters and artist proofs.`
+    : `${collection.username}'s collection: ${countText} of signed cards, alters and artist proofs.`;
   const switching = loading && networkStatus !== NetworkStatus.fetchMore && !data;
   const loadingMore = networkStatus === NetworkStatus.fetchMore;
 
@@ -283,18 +283,7 @@ const PublicCollection = () => {
                     </Box>
                     {!compact && photo.artistName && <Box component="p" sx={collectionPhotoStyles.tileMeta}>{photo.artistName}</Box>}
                     {!compact && credit && <Box component="p" sx={collectionPhotoStyles.tileMeta}>{credit}</Box>}
-                    {/* In compact tiles, Report is in the larger view. */}
-                    {!compact && <Box sx={styles.tileFooter}>
-                      <Box
-                        component="button"
-                        type="button"
-                        onClick={(e) => startReport({ photoId: photo.id, cardName: photo.cardName }, e.currentTarget)}
-                        aria-label={`Report the photo of ${photo.cardName}`}
-                        sx={styles.linkButton}
-                      >
-                        Report
-                      </Box>
-                    </Box>}
+                    {/* One photo is reported from its larger view; the header's Report covers the page. */}
                   </Box>
                 </Box>
               );

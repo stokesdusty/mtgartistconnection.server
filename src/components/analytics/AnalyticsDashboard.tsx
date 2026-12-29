@@ -76,7 +76,7 @@ const SOCIAL_TOTAL_TILES: { key: string; label: string }[] = [
 const PHOTO_KIND_LABELS: Record<string, string> = {
     signed:     'Signed card',
     altered:    'Altered card',
-    painted_ap: 'Painted artist proof',
+    painted_ap: 'Artist proof',
 };
 const SOCIAL_OUTCOMES: { key: string; label: string }[] = [
     { key: 'photo_approved',          label: 'Approved' },

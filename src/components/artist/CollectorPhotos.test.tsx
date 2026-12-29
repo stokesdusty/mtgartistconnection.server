@@ -28,7 +28,7 @@ it('shows approved photos with their kind and a link to each collection', async 
   expect(tiles).toHaveLength(2);
   expect(tiles[0]).toHaveTextContent('Signed card');
   expect(tiles[0]).toHaveTextContent('Signed at MagicCon Chicago');
-  expect(tiles[1]).toHaveTextContent('Painted AP');
+  expect(tiles[1]).toHaveTextContent('Artist proof');
   expect(within(tiles[1]).getByRole('link', { name: "casey_signs's collection" })).toHaveAttribute('href', '/u/casey_signs');
   expect(within(tiles[0]).getByRole('img')).toHaveAttribute('alt', "Signed card: Sol Ring, from alice_cards's collection");
   expect(section).toHaveTextContent("not examples from the artist");

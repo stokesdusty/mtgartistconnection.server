@@ -176,12 +176,39 @@ describe('adding a photo', () => {
     expect(screen.getByLabelText('Where was it signed? (optional)')).toBeInTheDocument();
     userEvent.click(screen.getByRole('radio', { name: 'Altered card' }));
     expect(await screen.findByLabelText('Who altered it?')).toBeInTheDocument();
-    userEvent.click(screen.getByRole('radio', { name: 'Painted AP' }));
+    userEvent.click(screen.getByRole('radio', { name: 'Artist proof' }));
     expect(await screen.findByLabelText('Who painted it?')).toBeInTheDocument();
 
     expect(screen.getByRole('button', { name: 'Submit for approval' })).toBeInTheDocument();
     userEvent.click(screen.getByRole('radio', { name: 'Only me' }));
     expect(await screen.findByRole('button', { name: 'Save privately' })).toBeInTheDocument();
+  });
+
+  it("fills in an artist proof's painter with the card's artist, which can be changed", async () => {
+    renderPage([artistsMock, usernameMock()]);
+    userEvent.click(screen.getByRole('radio', { name: 'Artist proof' }));
+    await chooseCard();
+    const painter = await screen.findByLabelText('Who painted it?');
+    await waitFor(() => expect(painter).toHaveValue('Rebecca Guay'));
+    expect(screen.getByText("Filled in with the card's artist. Change it if someone else painted it.")).toBeInTheDocument();
+
+    userEvent.clear(painter);
+    userEvent.type(painter, 'Terese Nielsen');
+    await waitFor(() => expect(painter).toHaveValue('Terese Nielsen'));
+    // An edited painter stays, whatever the card.
+    userEvent.click(screen.getByRole('button', { name: "Can't find it? Type it in" }));
+    userEvent.type(await screen.findByLabelText('Artist (optional)'), ' and friends');
+    await waitFor(() => expect(screen.getByLabelText('Artist (optional)')).toHaveValue('Rebecca Guay and friends'));
+    expect(screen.getByLabelText('Who painted it?')).toHaveValue('Terese Nielsen');
+  });
+
+  it("doesn't carry the filled-in painter over to another kind", async () => {
+    renderPage([artistsMock, usernameMock()]);
+    userEvent.click(screen.getByRole('radio', { name: 'Artist proof' }));
+    await chooseCard();
+    await waitFor(() => expect(screen.getByLabelText('Who painted it?')).toHaveValue('Rebecca Guay'));
+    userEvent.click(screen.getByRole('radio', { name: 'Altered card' }));
+    expect(await screen.findByLabelText('Who altered it?')).toHaveValue('');
   });
 
   it('can be filled in with the keyboard', async () => {
