@@ -34,7 +34,7 @@ const CollectorPhotos = ({ artistId, artistName }: { artistId: string; artistNam
   if (photos.length === 0) return null;
 
   return (
-    <Box component="section" aria-labelledby="artist-collectors-label" sx={styles.collectors}>
+    <Box component="section" aria-labelledby="artist-collectors-label" data-section="collector-photos" sx={styles.collectors}>
       <MonoLabel component="h2" id="artist-collectors-label">From collectors</MonoLabel>
       <Box component="p" sx={styles.collectorsIntro}>
         {artistName}'s cards in members' collections. These are collectors' own photos, not examples from the artist.

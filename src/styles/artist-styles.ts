@@ -256,7 +256,13 @@ export const artistStyles: Record<string, SystemStyleObject<Theme>> = {
     gap: '48px',
     alignItems: 'start',
     padding: `40px ${vaultLayout.gutter} 64px`,
-    [stackColumns]: { gridTemplateColumns: 'minmax(0, 1fr)', gap: '40px' },
+    [stackColumns]: {
+      gridTemplateColumns: 'minmax(0, 1fr)',
+      gap: '40px',
+      // Stacked, the signature (sideColumn, order 1) comes before the collector photos
+      // rather than after the whole main column, whose sections join this grid.
+      '& [data-section="collector-photos"]': { order: 2 },
+    },
     [vaultMedia.mobile]: { padding: `28px ${vaultLayout.gutterMobile} 40px`, gap: '32px' },
   },
   mainColumn: {
@@ -265,6 +271,8 @@ export const artistStyles: Record<string, SystemStyleObject<Theme>> = {
     gap: '40px',
     minWidth: 0,
     [vaultMedia.mobile]: { gap: '32px' },
+    // Same gaps as columns, so its sections can sit in that grid directly.
+    [stackColumns]: { display: 'contents', '& > *': { minWidth: 0 } },
   },
   sectionHead: {
     display: 'flex',
@@ -470,7 +478,7 @@ export const artistStyles: Record<string, SystemStyleObject<Theme>> = {
     flexDirection: 'column',
     gap: '40px',
     minWidth: 0,
-    [stackColumns]: { gap: '32px' },
+    [stackColumns]: { gap: '32px', order: 1 },
   },
   signature: {
     display: 'flex',
