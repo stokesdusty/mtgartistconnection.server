@@ -42,11 +42,13 @@ const profileMock: MockedResponse = {
   result: { data: { me: { id: 'u1', username: 'alice_cards', bio: '', collectionPublic: false, checklistPublic: false } } },
 };
 
-const renderPage = (mocks: MockedResponse[], preloadedState: Record<string, unknown> = signedIn) =>
+const renderPage = (mocks: MockedResponse[], preloadedState: Record<string, unknown> = signedIn, route = '/yourcards') =>
   renderWithProviders(<YourCards />, {
     mocks: preloadedState === signedIn ? [...mocks, profileMock] : mocks,
-    route: '/yourcards', path: '/yourcards', preloadedState,
+    route, path: '/yourcards', preloadedState,
   });
+// The photo tests start on the Photos tab.
+const renderPhotos = (mocks: MockedResponse[]) => renderPage(mocks, signedIn, '/yourcards?tab=photos');
 
 const tile = (name: string) => screen.getByRole('heading', { name, level: 3 }).closest('li') as HTMLElement;
 
@@ -60,6 +62,7 @@ it('keeps the signed-out message', () => {
 it('shows photos to someone with no tracked cards, labelled by who can see them', async () => {
   renderPage([cardsMock(), photosMock()]);
   expect(await screen.findByText('No cards tracked yet')).toBeInTheDocument();
+  userEvent.click(screen.getByRole('tab', { name: /Photos/ }));
 
   const list = await screen.findByRole('list', { name: 'Your photos' });
   expect(within(list).getAllByRole('listitem')).toHaveLength(4);
@@ -76,7 +79,7 @@ it('shows photos to someone with no tracked cards, labelled by who can see them'
 });
 
 it('offers to add a first photo', async () => {
-  renderPage([cardsMock(), photosMock([])]);
+  renderPhotos([cardsMock(), photosMock([])]);
   expect(await screen.findByText("You haven't added any photos yet.")).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Add a photo' })).toBeInTheDocument();
 });
@@ -87,7 +90,7 @@ it('deletes a photo after asking', async () => {
     request: { query: DELETE_COLLECTION_PHOTO, variables: { id: 'p3' } },
     result: { data: { deleteCollectionPhoto: { success: true, message: null } } },
   };
-  renderPage([cardsMock(), photosMock(), remove, photosMock(PHOTOS.filter((p) => p.id !== 'p3'))]);
+  renderPhotos([cardsMock(), photosMock(), remove, photosMock(PHOTOS.filter((p) => p.id !== 'p3'))]);
 
   userEvent.click(await screen.findByRole('button', { name: 'Delete your photo of Sol Ring' }));
   expect(confirm).toHaveBeenCalledWith(expect.stringContaining('It will also come off public pages.'));
@@ -97,14 +100,14 @@ it('deletes a photo after asking', async () => {
 
 it('does nothing if deleting is cancelled', async () => {
   jest.spyOn(window, 'confirm').mockReturnValue(false);
-  renderPage([cardsMock(), photosMock()]);
+  renderPhotos([cardsMock(), photosMock()]);
   userEvent.click(await screen.findByRole('button', { name: 'Delete your photo of Mana Vault' }));
   expect(screen.getByRole('heading', { name: 'Mana Vault' })).toBeInTheDocument();
 });
 
 it('reloads expired photo links once, however many images fail', async () => {
   const fresh = PHOTOS.map((p) => ({ ...p, imageUrl: p.imageUrl!.replace('sig=1', 'sig=2') }));
-  renderPage([cardsMock(), photosMock(), photosMock(fresh)]);
+  renderPhotos([cardsMock(), photosMock(), photosMock(fresh)]);
 
   const first = await screen.findByAltText("Signed card: Gaea's Liege");
   fireEvent.error(first);
@@ -126,7 +129,61 @@ it('asks for fresh links only once while a reload is running', async () => {
 });
 
 it('has the Public collection panel, off until turned on', async () => {
-  renderPage([cardsMock(), photosMock()]);
+  renderPage([cardsMock(), photosMock()], signedIn, '/yourcards?tab=public');
   expect(await screen.findByRole('region', { name: 'Public collection' })).toBeInTheDocument();
   expect(await screen.findByRole('checkbox', { name: 'Public collection' })).not.toBeChecked();
+});
+
+describe('tabs', () => {
+  const CARDS = [
+    { id: 'c1', scryfallId: 's1', cardName: 'Sol Ring', artistName: 'Mark Tedin', set: 'lea', collectorNumber: '1',
+      signedNonfoil: true, signedFoil: false, wishlistSigned: false, artistProof: false, artistProofFoil: false },
+    { id: 'c2', scryfallId: 's2', cardName: 'Time Walk', artistName: 'Amy Weber', set: 'lea', collectorNumber: '2',
+      signedNonfoil: false, signedFoil: false, wishlistSigned: true, artistProof: false, artistProofFoil: false },
+  ];
+
+  it('opens on Cards, showing only the artist table, with counts on the tabs', async () => {
+    renderPage([cardsMock(CARDS), photosMock()]);
+    const cards = await screen.findByRole('tab', { name: /Cards/ });
+    expect(cards).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel', { name: /Cards/ })).toHaveTextContent('Mark Tedin');
+    expect(screen.queryByRole('heading', { name: 'Your photos' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Signing wishlist' })).not.toBeInTheDocument();
+    expect(cards).toHaveTextContent('2');
+    expect(screen.getByRole('tab', { name: /Wishlist/ })).toHaveTextContent('1');
+    await waitFor(() => expect(screen.getByRole('tab', { name: /Photos/ })).toHaveTextContent('4'));
+  });
+
+  it('switches to photos in one click', async () => {
+    renderPage([cardsMock(CARDS), photosMock()]);
+    userEvent.click(await screen.findByRole('tab', { name: /Photos/ }));
+    await waitFor(() => expect(screen.getByRole('tab', { name: /Photos/ })).toHaveAttribute('aria-selected', 'true'));
+    expect(await screen.findByRole('link', { name: 'Add a photo' })).toBeInTheDocument();
+    expect(screen.queryByText('Mark Tedin')).not.toBeInTheDocument();
+  });
+
+  it('opens the tab named in the address, and falls back to Cards for an unknown one', async () => {
+    const { unmount } = renderPage([cardsMock(CARDS), photosMock()], signedIn, '/yourcards?tab=wishlist');
+    expect(await screen.findByRole('heading', { name: 'Signing wishlist' })).toBeInTheDocument();
+    unmount();
+    renderPage([cardsMock(CARDS), photosMock()], signedIn, '/yourcards?tab=nope');
+    expect(await screen.findByRole('tab', { name: /Cards/ })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('says so when the wishlist is empty', async () => {
+    renderPage([cardsMock(CARDS.slice(0, 1)), photosMock()], signedIn, '/yourcards?tab=wishlist');
+    expect(await screen.findByText('Your wishlist is empty')).toBeInTheDocument();
+  });
+
+  it('moves between tabs with the arrow keys', async () => {
+    renderPage([cardsMock(CARDS), photosMock()]);
+    const cards = await screen.findByRole('tab', { name: /Cards/ });
+    cards.focus();
+    userEvent.keyboard('{arrowleft}');
+    const publicTab = screen.getByRole('tab', { name: /Public page/ });
+    expect(publicTab).toHaveFocus();
+    await waitFor(() => expect(publicTab).toHaveAttribute('aria-selected', 'true'));
+    userEvent.keyboard('{arrowright}');
+    expect(screen.getByRole('tab', { name: /Cards/ })).toHaveFocus();
+  });
 });

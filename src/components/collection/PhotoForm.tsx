@@ -177,7 +177,7 @@ const PhotoForm = ({ photo, onReloadImage }: { photo?: CollectionPhoto; onReload
         </Box>
         <Box component="p" sx={styles.savedText}>{text}</Box>
         <Box sx={styles.actions}>
-          <Box component={RouterLink} to="/yourcards" sx={styles.addButton}>Back to your cards</Box>
+          <Box component={RouterLink} to="/yourcards?tab=photos" sx={styles.addButton}>Back to your photos</Box>
           {!photo && (
             <Box component="button" type="button" onClick={startAnother} sx={styles.secondaryButton}>
               Add another photo
@@ -363,7 +363,7 @@ const PhotoForm = ({ photo, onReloadImage }: { photo?: CollectionPhoto; onReload
         <Button type="submit" disabled={submitting} sx={settingsStyles.button}>
           {submitting ? "Saving…" : values.isPublic ? "Submit for approval" : "Save privately"}
         </Button>
-        <Box component={RouterLink} to="/yourcards" sx={styles.secondaryButton}>Cancel</Box>
+        <Box component={RouterLink} to="/yourcards?tab=photos" sx={styles.secondaryButton}>Cancel</Box>
       </Box>
     </Box>
   );

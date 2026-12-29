@@ -123,7 +123,7 @@ describe('adding a photo', () => {
     const heading = await screen.findByRole('heading', { name: 'Waiting for approval' });
     expect(heading).toHaveFocus();
     expect(screen.getByText(/Only you can see it until an admin approves it/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Back to your cards' })).toHaveAttribute('href', '/yourcards');
+    expect(screen.getByRole('link', { name: 'Back to your photos' })).toHaveAttribute('href', '/yourcards?tab=photos');
   });
 
   it('waits for typing to pause before searching Scryfall', async () => {

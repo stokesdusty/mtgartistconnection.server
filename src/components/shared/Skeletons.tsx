@@ -342,14 +342,18 @@ export const DashboardSkeleton = () => (
 
 // ─── Your collection ──────────────────────────────────────────────────────────────
 
-// Header, totals, then artist rows laid out like the real table.
+// Header, tabs, totals, then artist rows laid out like the real table.
 export const YourCardsSkeleton = ({ rows = 8 }: { rows?: number }) => (
   <Box sx={yourCardsStyles.page}>
     <SkeletonRoot label="Loading your cards" sx={yourCardsStyles.inner}>
       <SkeletonBar width={180} height={12} sx={{ mb: '16px' }} />
       <SkeletonBar width={300} height={52} radius="8px" />
 
-      <Box sx={yourCardsStyles.stats}>
+      <Box sx={[yourCardsStyles.tabs, { gap: '20px', padding: '14px 14px' }]}>
+        {[50, 70, 56, 90].map((w, i) => <SkeletonBar key={i} width={w} height={14} />)}
+      </Box>
+
+      <Box sx={[yourCardsStyles.stats, { mt: '32px' }]}>
         {Array.from({ length: 3 }, (_, i) => (
           <Box key={i} sx={yourCardsStyles.stat}>
             <SkeletonBar width="40%" height={36} />

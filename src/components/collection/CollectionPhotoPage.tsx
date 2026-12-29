@@ -27,7 +27,7 @@ const CollectionPhotoPage = () => {
   return (
     <Box sx={settingsStyles.page}>
       <Box sx={settingsStyles.inner}>
-        <Box component={RouterLink} to="/yourcards" sx={styles.backLink}>
+        <Box component={RouterLink} to="/yourcards?tab=photos" sx={styles.backLink}>
           <ArrowLeft size={16} aria-hidden /> Your collection
         </Box>
         <MonoLabel tone="accent" size={12} tracking="wide" sx={settingsStyles.eyebrow}>
@@ -57,7 +57,7 @@ function EditPhoto({ id }: { id: string }) {
     return (
       <Box sx={yourCardsStyles.statusPanel}>
         That photo couldn't be found. It may have been deleted.{" "}
-        <Box component={RouterLink} to="/yourcards" sx={{ color: "inherit", fontWeight: 600 }}>Back to your cards</Box>
+        <Box component={RouterLink} to="/yourcards?tab=photos" sx={{ color: "inherit", fontWeight: 600 }}>Back to your photos</Box>
       </Box>
     );
   }

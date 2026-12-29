@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { KeyboardEvent, useRef, useState } from "react";
 import EmptyState from "../shared/EmptyState";
 import { Box, Theme } from "@mui/material";
 import { SystemStyleObject } from "@mui/system";
-import { Link as RouterLink } from "react-router-dom";
+import { Link as RouterLink, useSearchParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { ArrowRight, CaretDown, CaretUp } from "@phosphor-icons/react";
 import { RootState } from "../../store/store";
@@ -112,9 +112,82 @@ const SortHeader = ({
   );
 };
 
+// The page is long, so its parts sit behind tabs. The open tab is in the
+// address (?tab=photos) so a link, or the back button, can land on it.
+export type CollectionTab = "cards" | "wishlist" | "photos" | "public";
+const TABS: { id: CollectionTab; label: string }[] = [
+  { id: "cards", label: "Cards" },
+  { id: "wishlist", label: "Wishlist" },
+  { id: "photos", label: "Photos" },
+  { id: "public", label: "Public page" },
+];
+const isTab = (value: string | null): value is CollectionTab => TABS.some((t) => t.id === value);
+
+const CollectionTabs = ({
+  current,
+  counts,
+  onSelect,
+}: {
+  current: CollectionTab;
+  counts: Partial<Record<CollectionTab, number>>;
+  onSelect: (tab: CollectionTab) => void;
+}) => {
+  const refs = useRef<Record<string, HTMLButtonElement | null>>({});
+  // Arrow keys, Home and End move between tabs, as in a standard tab list.
+  const handleKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    const i = TABS.findIndex((t) => t.id === current);
+    const next = {
+      ArrowRight: (i + 1) % TABS.length,
+      ArrowLeft: (i - 1 + TABS.length) % TABS.length,
+      Home: 0,
+      End: TABS.length - 1,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    onSelect(TABS[next].id);
+    refs.current[TABS[next].id]?.focus();
+  };
+  return (
+    <Box role="tablist" aria-label="Your collection" onKeyDown={handleKey} sx={styles.tabs}>
+      {TABS.map(({ id, label }) => {
+        const selected = id === current;
+        return (
+          <Box
+            key={id}
+            component="button"
+            type="button"
+            role="tab"
+            id={`collection-tab-${id}`}
+            aria-selected={selected}
+            aria-controls={`collection-panel-${id}`}
+            tabIndex={selected ? 0 : -1}
+            ref={(el: HTMLButtonElement | null) => { refs.current[id] = el; }}
+            onClick={() => onSelect(id)}
+            sx={[styles.tab, selected ? styles.tabSelected : {}]}
+          >
+            {label}
+            {counts[id] !== undefined && (
+              <Box component="span" sx={styles.tabCount}>{counts[id]}</Box>
+            )}
+          </Box>
+        );
+      })}
+    </Box>
+  );
+};
+
 const YourCards = () => {
   usePageTitle("Your Collection");
   const isLoggedIn = useSelector((state: RootState) => state.auth.isLoggedIn);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const tab: CollectionTab = isTab(tabParam) ? tabParam : "cards";
+  const selectTab = (next: CollectionTab) => {
+    const params = new URLSearchParams(searchParams);
+    if (next === "cards") params.delete("tab");
+    else params.set("tab", next);
+    setSearchParams(params, { replace: true });
+  };
   const [sortKey, setSortKey] = useState<SortKey>("name");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
 
@@ -161,6 +234,12 @@ const YourCards = () => {
   const totalWishlist = artists.reduce((sum, a) => sum + a.wishlist, 0);
   const wishlistItems = items.filter((item) => item.wishlistSigned);
   const sortProps = { sortKey, sortDir, onSort: handleSort };
+  const photoList = photos.data?.myCollectionPhotos ?? [];
+  const counts = {
+    cards: artists.length === 0 ? undefined : items.length,
+    wishlist: wishlistItems.length,
+    photos: photos.data ? photoList.length : undefined,
+  };
 
   return (
     <Box sx={styles.page}>
@@ -172,13 +251,21 @@ const YourCards = () => {
           Your collection
         </Box>
 
-        {artists.length === 0 ? (
+        <CollectionTabs current={tab} counts={counts} onSelect={selectTab} />
+
+        <Box
+          role="tabpanel"
+          id={`collection-panel-${tab}`}
+          aria-labelledby={`collection-tab-${tab}`}
+          sx={styles.tabPanel}
+        >
+        {tab === "cards" && (artists.length === 0 ? (
           // People with photos but no tracked cards still see their photos below.
           <EmptyState
             headline="No cards tracked yet"
             body="Visit an artist's page and mark cards as signed, wishlisted, or artist proofs."
             action={{ label: 'Browse artists', href: '/' }}
-            sx={{ mt: '36px' }}
+            sx={{ mt: '8px' }}
           />
         ) : (
           <>
@@ -225,22 +312,33 @@ const YourCards = () => {
                 </Box>
               ))}
             </Box>
-
-            {wishlistItems.length > 0 && <WishlistShop items={wishlistItems} />}
           </>
+        ))}
+
+        {tab === "wishlist" && (wishlistItems.length > 0 ? (
+          <WishlistShop items={wishlistItems} />
+        ) : (
+          <EmptyState
+            headline="Your wishlist is empty"
+            body="On an artist's page, mark the cards you'd like signed and they'll show up here."
+            action={{ label: 'Browse artists', href: '/' }}
+            sx={{ mt: '8px' }}
+          />
+        ))}
+
+        {tab === "photos" && (
+          <YourPhotos
+            photos={photoList}
+            loading={photos.loading}
+            failed={!!photos.error}
+            reload={() => photos.refetch()}
+          />
         )}
 
-        <PublicCollectionPanel
-          photos={photos.data?.myCollectionPhotos ?? []}
-          reloadPhotos={() => photos.refetch()}
-        />
-
-        <YourPhotos
-          photos={photos.data?.myCollectionPhotos ?? []}
-          loading={photos.loading}
-          failed={!!photos.error}
-          reload={() => photos.refetch()}
-        />
+        {tab === "public" && (
+          <PublicCollectionPanel photos={photoList} reloadPhotos={() => photos.refetch()} />
+        )}
+        </Box>
       </Box>
     </Box>
   );
