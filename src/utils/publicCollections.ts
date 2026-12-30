@@ -64,6 +64,18 @@ export const filterCount = (counts: PhotoCounts, filter: KindFilter) =>
 
 const LIVE_SITE = 'https://www.mtgartistconnection.com';
 
+/** One collection in the directory at /collections. */
+export interface PublicCollectionSummary {
+  username: string;
+  bio: string;
+  photoCount: number;
+  coverUrl: string | null;
+  coverWidth: number | null;
+  coverHeight: number | null;
+}
+
+export const DIRECTORY_PAGE_SIZE = 48;
+
 /** The search param holding the folder shown on a public page, so a folder can be linked to. */
 export const FOLDER_PARAM = 'folder';
 

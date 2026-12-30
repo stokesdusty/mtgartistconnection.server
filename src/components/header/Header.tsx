@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AppBar,
   Box,
@@ -26,7 +26,7 @@ import { useApolloClient, useQuery } from '@apollo/client';
 import { RootState } from '../../store/store';
 import { logout } from '../../store/auth-slice';
 import { clearUserData } from '../../utils/signOut';
-import { GET_MY_ARTIST_ACCESS, GET_PENDING_COLLECTION_PHOTO_COUNT } from '../graphql/queries';
+import { GET_ADMIN_REVIEW_COUNTS, GET_MY_ARTIST_ACCESS } from '../graphql/queries';
 
 interface NavItem {
   label: string;
@@ -39,6 +39,8 @@ const navItems: NavItem[] = [
   { label: "Artists", to: "/", matches: ["/artist/", "/allcards/", "/artistcardbreakdown/"] },
   { label: "Events", to: "/calendar", matches: ["/calendar/"] },
   { label: "Services", to: "/signingservices" },
+  // Also active on each collection page.
+  { label: "Collections", to: "/collections", matches: ["/u/"] },
 ];
 
 const dashboardItem: NavItem = { label: "Dashboard", to: "/dashboard" };
@@ -97,12 +99,28 @@ const Header = () => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  // Fetched fresh each time an admin opens the drawer, so the number is current.
-  const { data: photoQueue } = useQuery(GET_PENDING_COLLECTION_PHOTO_COUNT, {
-    skip: !isLoggedIn || !isAdmin || !drawerOpen,
-    fetchPolicy: 'no-cache',
+  // What's waiting for admin review. Fetched fresh on every page change and each time the
+  // drawer opens (so the numbers drop as items are reviewed), and every few minutes.
+  const isReviewer = isLoggedIn && isAdmin;
+  const { data: reviewQueue, refetch: refetchReviewCounts } = useQuery(GET_ADMIN_REVIEW_COUNTS, {
+    skip: !isReviewer,
+    fetchPolicy: 'network-only',
+    pollInterval: 5 * 60 * 1000,
   });
-  const pendingPhotos: number | null = photoQueue?.pendingCollectionPhotoCount ?? null;
+  useEffect(() => {
+    if (isReviewer && drawerOpen) refetchReviewCounts().catch(() => undefined);
+  }, [isReviewer, drawerOpen, refetchReviewCounts]);
+  useEffect(() => {
+    if (isReviewer) refetchReviewCounts().catch(() => undefined);
+    // Only on navigation; the first load is the query itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
+  const reviewCounts: Record<string, number> = {
+    '/reviewphotos': reviewQueue?.pendingCollectionPhotoCount ?? 0,
+    '/reviewsigningreports': reviewQueue?.pendingSigningReportCount ?? 0,
+  };
+  const toReview = isReviewer ? Object.values(reviewCounts).reduce((a, b) => a + b, 0) : 0;
+  const accountLabel = toReview ? `open account menu, ${toReview} to review` : 'open account menu';
   const { mode, toggleColorMode } = useColorMode();
 
   const visibleNav = isLoggedIn ? [...navItems, dashboardItem] : navItems;
@@ -204,11 +222,12 @@ const Header = () => {
             isLoggedIn ? (
               <Button
                 onClick={toggleDrawer(true)}
-                sx={headerStyles.solidButton}
-                aria-label="open account menu"
+                sx={[headerStyles.solidButton, toReview > 0 && headerStyles.needsReview]}
+                aria-label={accountLabel}
                 startIcon={<ListIcon size={16} weight="bold" />}
               >
                 Account
+                {toReview > 0 && <Box component="span" aria-hidden sx={headerStyles.reviewBadge}>{toReview}</Box>}
               </Button>
             ) : (
               <>
@@ -224,14 +243,15 @@ const Header = () => {
             <>
               <IconButton
                 id="menu-button"
-                aria-label={isLoggedIn ? "open account menu" : "open menu"}
+                aria-label={isLoggedIn ? accountLabel : "open menu"}
                 aria-controls={(!isLoggedIn && open) ? "basic-menu" : undefined}
                 aria-haspopup="true"
                 aria-expanded={(!isLoggedIn && open) ? "true" : undefined}
                 onClick={isLoggedIn ? toggleDrawer(true) : handleClick}
-                sx={headerStyles.menuButton}
+                sx={[headerStyles.menuButton, toReview > 0 && headerStyles.needsReview]}
               >
                 <ListIcon size={20} />
+                {toReview > 0 && <Box component="span" aria-hidden sx={headerStyles.reviewDot}>{toReview}</Box>}
               </IconButton>
               {!isLoggedIn && (
                 <Menu
@@ -302,7 +322,7 @@ const Header = () => {
             {isLoggedIn && isVerifiedArtist && renderDrawerLink(artistDashboardLink)}
             {accountTools.map(renderDrawerLink)}
             {isLoggedIn && isAdmin && adminTools
-              .map((link) => (link.to === '/reviewphotos' ? { ...link, count: pendingPhotos } : link))
+              .map((link) => (link.to in reviewCounts ? { ...link, count: reviewCounts[link.to] } : link))
               .map(renderDrawerLink)}
             <Divider sx={headerStyles.drawerDividerSpaced} />
             <ListItem disablePadding>

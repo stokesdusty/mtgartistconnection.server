@@ -804,9 +804,11 @@ export const GET_PENDING_COLLECTION_PHOTOS = gql`
     }
 `;
 
-export const GET_PENDING_COLLECTION_PHOTO_COUNT = gql`
-    query pendingCollectionPhotoCount {
+// Admin: what's waiting for review, for the counts in the account menu.
+export const GET_ADMIN_REVIEW_COUNTS = gql`
+    query adminReviewCounts {
         pendingCollectionPhotoCount
+        pendingSigningReportCount
     }
 `;
 
@@ -826,6 +828,16 @@ export const GET_PUBLIC_COLLECTION = gql`
             folders { id name count }
             hasMore
             photos { ${PUBLIC_PHOTO_FIELDS} }
+        }
+    }
+`;
+
+// The directory of public collections, by username. Works signed out.
+export const GET_PUBLIC_COLLECTIONS = gql`
+    query publicCollections($offset: Int, $limit: Int) {
+        publicCollections(offset: $offset, limit: $limit) {
+            hasMore
+            collections { username bio photoCount coverUrl coverWidth coverHeight }
         }
     }
 `;

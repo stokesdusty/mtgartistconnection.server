@@ -1,11 +1,12 @@
-import { SxProps, Theme } from '@mui/material';
+import { Theme } from '@mui/material';
+import { SystemStyleObject } from '@mui/system';
 import { colors, typography, vault, vaultEffects, vaultLayout, vaultMedia, vaultRadii } from './design-tokens';
 
 const focusRing = {
   '&:focus-visible': { outline: `2px solid ${vault.accent}`, outlineOffset: 2 },
 };
 
-export const headerStyles: Record<string, SxProps<Theme>> = {
+export const headerStyles: Record<string, SystemStyleObject<Theme>> = {
   appBar: {
     backgroundColor: vault.bg,
     backgroundImage: 'none',
@@ -108,6 +109,41 @@ export const headerStyles: Record<string, SxProps<Theme>> = {
     gap: '8px',
     '&:hover': { backgroundColor: vault.fg, opacity: 0.88, boxShadow: 'none' },
     ...focusRing,
+  },
+  // Admins with items waiting for review: the account button is ringed in the accent colour.
+  needsReview: {
+    position: 'relative',
+    boxShadow: `0 0 0 2px ${vault.accent}`,
+    '&:hover': { boxShadow: `0 0 0 2px ${vault.accent}` },
+  },
+  reviewBadge: {
+    minWidth: 20,
+    marginLeft: '2px',
+    padding: '1px 6px',
+    borderRadius: vaultRadii.pill,
+    backgroundColor: vault.accent,
+    color: vault.onAccent,
+    fontSize: 11,
+    fontWeight: 700,
+    lineHeight: 1.4,
+    textAlign: 'center',
+    fontVariantNumeric: 'tabular-nums',
+  },
+  // On the small-screen menu button, the count sits on the corner.
+  reviewDot: {
+    position: 'absolute',
+    top: -6,
+    right: -6,
+    minWidth: 18,
+    padding: '0 5px',
+    borderRadius: vaultRadii.pill,
+    backgroundColor: vault.accent,
+    color: vault.onAccent,
+    fontSize: 11,
+    fontWeight: 700,
+    lineHeight: '18px',
+    textAlign: 'center',
+    fontVariantNumeric: 'tabular-nums',
   },
   textButton: {
     minWidth: 0,

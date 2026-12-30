@@ -1,5 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react';
-import { GET_PENDING_COLLECTION_PHOTO_COUNT } from '../graphql/queries';
+import { GET_ADMIN_REVIEW_COUNTS } from '../graphql/queries';
 import { renderWithProviders } from '../../test-utils';
 import Header from './Header';
 import Footer from '../home/Footer';
@@ -16,10 +16,19 @@ describe('Header', () => {
     expect(screen.getByRole('link', { name: 'Events' })).not.toHaveAttribute('aria-current');
   });
 
+  it('marks Collections as the current page on the directory and on each collection', () => {
+    for (const [route, path] of [['/collections', '/collections'], ['/u/alice_cards', '/u/:username']]) {
+      const { unmount } = renderWithProviders(<Header />, { preloadedState: loggedOut, route, path });
+      expect(screen.getByRole('link', { name: 'Collections' })).toHaveAttribute('aria-current', 'page');
+      unmount();
+    }
+  });
+
   it('maps nav items to the existing routes', () => {
     renderWithProviders(<Header />, { preloadedState: loggedOut });
     expect(screen.getByRole('link', { name: 'Events' })).toHaveAttribute('href', '/calendar');
     expect(screen.getByRole('link', { name: 'Services' })).toHaveAttribute('href', '/signingservices');
+    expect(screen.getByRole('link', { name: 'Collections' })).toHaveAttribute('href', '/collections');
     expect(screen.queryByRole('link', { name: 'News' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Dashboard' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
@@ -38,23 +47,34 @@ describe('Header', () => {
   const admin = {
     auth: { isLoggedIn: true, token: 't', refreshToken: 'r', user: { email: 'admin@example.com', role: 'admin' } },
   };
-  const countMock = (count: number) => ({
-    request: { query: GET_PENDING_COLLECTION_PHOTO_COUNT },
-    result: { data: { pendingCollectionPhotoCount: count } },
-  });
+  // Fetched on load, and again when the drawer opens.
+  const countMocks = (photos: number, reports: number) => Array.from({ length: 3 }, () => ({
+    request: { query: GET_ADMIN_REVIEW_COUNTS },
+    result: { data: { pendingCollectionPhotoCount: photos, pendingSigningReportCount: reports } },
+  }));
 
-  it('shows admins the photo review link with the number waiting', async () => {
-    renderWithProviders(<Header />, { preloadedState: admin, mocks: [countMock(3)] });
-    fireEvent.click(screen.getByRole('button', { name: 'open account menu' }));
+  it('highlights the account button for admins with the total waiting, and counts each review link', async () => {
+    renderWithProviders(<Header />, { preloadedState: admin, mocks: countMocks(3, 2) });
+    const account = await screen.findByRole('button', { name: 'open account menu, 5 to review' });
+    expect(account).toHaveTextContent('5');
+    fireEvent.click(account);
     expect(await screen.findByRole('button', { name: 'Review Photos, 3 waiting' })).toBeInTheDocument();
-    expect(screen.getByText('Review Signing Reports')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Review Signing Reports, 2 waiting' })).toBeInTheDocument();
   });
 
-  it('shows no number when nothing is waiting', async () => {
-    renderWithProviders(<Header />, { preloadedState: admin, mocks: [countMock(0)] });
+  it('counts only what is waiting', async () => {
+    renderWithProviders(<Header />, { preloadedState: admin, mocks: countMocks(0, 4) });
+    fireEvent.click(await screen.findByRole('button', { name: 'open account menu, 4 to review' }));
+    expect(await screen.findByRole('button', { name: 'Review Signing Reports, 4 waiting' })).toBeInTheDocument();
+    expect(screen.getByText('Review Photos')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Review Photos, / })).toBeNull();
+  });
+
+  it('shows no number or highlight when nothing is waiting', async () => {
+    renderWithProviders(<Header />, { preloadedState: admin, mocks: countMocks(0, 0) });
     fireEvent.click(screen.getByRole('button', { name: 'open account menu' }));
     expect(await screen.findByText('Review Photos')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /waiting/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /waiting|to review/ })).toBeNull();
   });
 });
 
