@@ -41,6 +41,7 @@ const CollectionPhotoPage = lazy(() => import(/* webpackChunkName: "collection-p
 // Public collections: work signed out (SOCIAL_FEATURES.md, Part 3)
 const PublicCollection = lazy(() => import(/* webpackChunkName: "public-collection" */ "./components/collection/PublicCollection"));
 const PublicCollections = lazy(() => import(/* webpackChunkName: "public-collections" */ "./components/collection/PublicCollections"));
+const Notifications = lazy(() => import(/* webpackChunkName: "notifications" */ "./components/notifications/Notifications"));
 const SigningTracker = lazy(() => import(/* webpackChunkName: "signing-tracker" */ "./components/signingtracker/SigningTracker"));
 const ArtistSheet = lazy(() => import(/* webpackChunkName: "artist-sheet" */ "./components/artistsheet/ArtistSheet"));
 // Group orders ("signing runs"): organizer setup and dashboard, invite links, and the participant view
@@ -147,6 +148,7 @@ function App() {
                   <Route path="/yourcards/photos/:photoId" element={<CollectionPhotoPage />} />
                   <Route path="/u/:username" element={<PublicCollection />} />
                   <Route path="/collections" element={<PublicCollections />} />
+                  <Route path="/notifications" element={<Notifications />} />
                   <Route path="/following" element={<Following />} />
                   <Route path="/signingtracker" element={<SigningTracker />} />
                   <Route path="/artistsheet" element={<ArtistSheet />} />

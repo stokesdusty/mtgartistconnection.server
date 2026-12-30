@@ -25,6 +25,7 @@ const prefs = {
   allArtistUpdates: false,
   localSigningEvents: true,
   newArtistNotifications: false,
+  collectionActivity: false,
 };
 
 const meMock = (
@@ -73,7 +74,30 @@ const allArtistsSwitch = () =>
 const newArtistSwitch = () =>
   screen.getByRole('checkbox', { name: 'Receive new artist notifications' });
 
+const activitySwitch = () =>
+  screen.getByRole('checkbox', { name: 'Likes and comments on your public collection' });
+
 describe('Settings email preferences', () => {
+  it('saves the likes and comments preference', async () => {
+    const saved = { ...prefs, collectionActivity: true };
+    renderSettings([
+      meMock(),
+      {
+        request: { query: UPDATE_EMAIL_PREFERENCES, variables: saved },
+        result: { data: { updateEmailPreferences: { success: true, message: 'ok' } } },
+      },
+      meMock(saved),
+    ]);
+
+    await waitForServerPrefs();
+    expect(activitySwitch()).not.toBeChecked();
+    userEvent.click(activitySwitch());
+    userEvent.click(screen.getByRole('button', { name: 'Save Preferences' }));
+
+    expect(await screen.findByText('Email preferences updated successfully')).toBeInTheDocument();
+    expect(activitySwitch()).toBeChecked();
+  });
+
   it('redirects logged-out users to login with a return path', async () => {
     renderSettings([], loggedOutState);
     expect(await screen.findByTestId('location')).toHaveTextContent('/auth?redirect=%2Fsettings');

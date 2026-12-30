@@ -18,7 +18,7 @@ import {
   Divider,
 } from "@mui/material";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { List as ListIcon, SignOut, GearSix, Heart, Cards, Envelope, Sun, Moon, Shuffle, ClipboardText, UserPlus, MagnifyingGlass, ChartBar, CurrencyDollar, PaintBrush, Flag, Images } from "@phosphor-icons/react";
+import { List as ListIcon, SignOut, GearSix, Heart, Cards, Envelope, Sun, Moon, Shuffle, ClipboardText, UserPlus, MagnifyingGlass, ChartBar, CurrencyDollar, PaintBrush, Flag, Images, Bell } from "@phosphor-icons/react";
 import { headerStyles } from '../../styles/header-styles';
 import { useColorMode } from '../../ColorModeContext';
 import { useSelector, useDispatch } from 'react-redux';
@@ -26,7 +26,7 @@ import { useApolloClient, useQuery } from '@apollo/client';
 import { RootState } from '../../store/store';
 import { logout } from '../../store/auth-slice';
 import { clearUserData } from '../../utils/signOut';
-import { GET_ADMIN_REVIEW_COUNTS, GET_MY_ARTIST_ACCESS } from '../graphql/queries';
+import { GET_ADMIN_REVIEW_COUNTS, GET_MY_ARTIST_ACCESS, GET_UNREAD_NOTIFICATION_COUNT } from '../graphql/queries';
 
 interface NavItem {
   label: string;
@@ -115,6 +115,18 @@ const Header = () => {
     // Only on navigation; the first load is the query itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname]);
+  // The bell: new likes and comments on your collection. Checked on each page change and every
+  // couple of minutes; the notifications page refetches it once it marks them read.
+  const { data: notificationData, refetch: refetchUnread } = useQuery(GET_UNREAD_NOTIFICATION_COUNT, {
+    skip: !isLoggedIn,
+    fetchPolicy: 'network-only',
+    pollInterval: 2 * 60 * 1000,
+  });
+  useEffect(() => {
+    if (isLoggedIn) refetchUnread().catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
+  const unread = isLoggedIn ? notificationData?.unreadNotificationCount ?? 0 : 0;
   const reviewCounts: Record<string, number> = {
     '/reviewphotos': reviewQueue?.pendingCollectionPhotoCount ?? 0,
     '/reviewsigningreports': reviewQueue?.pendingSigningReportCount ?? 0,
@@ -211,6 +223,18 @@ const Header = () => {
         )}
 
         <Box sx={headerStyles.actions}>
+          {isLoggedIn && (
+            <IconButton
+              component={Link}
+              to="/notifications"
+              aria-label={unread ? `Notifications, ${unread} new` : 'Notifications'}
+              aria-current={location.pathname === '/notifications' ? 'page' : undefined}
+              sx={[headerStyles.iconButton, unread > 0 && headerStyles.bellUnread]}
+            >
+              <Bell size={18} weight={unread > 0 ? 'fill' : 'regular'} />
+              {unread > 0 && <Box component="span" aria-hidden sx={headerStyles.reviewDot}>{unread > 99 ? '99+' : unread}</Box>}
+            </IconButton>
+          )}
           <IconButton
             onClick={toggleColorMode}
             sx={headerStyles.iconButton}

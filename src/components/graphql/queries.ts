@@ -192,6 +192,7 @@ export const GET_CURRENT_USER = gql`
                 localSigningEvents
                 newArtistNotifications
                 allArtistUpdates
+                collectionActivity
             }
             followedArtists
             monitoredStates
@@ -826,8 +827,47 @@ export const GET_PUBLIC_COLLECTION = gql`
             counts { signed altered painted_ap }
             total
             folders { id name count }
+            likeCount
+            commentCount
+            likedByMe
             hasMore
-            photos { ${PUBLIC_PHOTO_FIELDS} }
+            photos { ${PUBLIC_PHOTO_FIELDS} likeCount commentCount likedByMe }
+        }
+    }
+`;
+
+// One photo of a public collection, for links straight to it. Works signed out.
+export const GET_PUBLIC_COLLECTION_PHOTO = gql`
+    query publicCollectionPhoto($username: String!, $photoId: ID!) {
+        publicCollectionPhoto(username: $username, photoId: $photoId) { ${PUBLIC_PHOTO_FIELDS} likeCount commentCount likedByMe }
+    }
+`;
+
+// Likes and comments on your public collection, newest first.
+export const GET_MY_NOTIFICATIONS = gql`
+    query myNotifications($offset: Int) {
+        myNotifications(offset: $offset) {
+            username
+            unreadCount
+            hasMore
+            notifications { id type photoId cardName actors actorCount read updatedAt }
+        }
+    }
+`;
+
+// The number on the bell in the header.
+export const GET_UNREAD_NOTIFICATION_COUNT = gql`
+    query unreadNotificationCount {
+        unreadNotificationCount
+    }
+`;
+
+// A comment thread on a public collection (no photoId) or one of its photos, oldest first. Works signed out.
+export const GET_COLLECTION_COMMENTS = gql`
+    query collectionComments($username: String!, $photoId: ID, $offset: Int) {
+        collectionComments(username: $username, photoId: $photoId, offset: $offset) {
+            hasMore
+            comments { id username body createdAt canDelete }
         }
     }
 `;

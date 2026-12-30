@@ -28,6 +28,10 @@ export interface PublicPhoto {
   width: number;
   height: number;
   createdAt: string;
+  /** On the collection page only (not artist pages). */
+  likeCount?: number;
+  commentCount?: number;
+  likedByMe?: boolean;
 }
 
 export type PhotoCounts = Record<PhotoKind, number>;
@@ -46,6 +50,10 @@ export interface PublicCollection {
   /** Every public photo, whatever the filters. */
   total: number;
   folders: PublicFolder[];
+  /** Likes and comments on the collection itself. */
+  likeCount: number;
+  commentCount: number;
+  likedByMe: boolean;
   hasMore: boolean;
   photos: PublicPhoto[];
 }

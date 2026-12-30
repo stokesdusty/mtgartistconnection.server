@@ -6,6 +6,17 @@ import { creditLine, PublicPhoto } from "../../utils/publicCollections";
 import { publicCollectionStyles as styles } from "../../styles/public-collection-styles";
 import { collectionPhotoStyles } from "../../styles/collection-photo-styles";
 import { vault } from "../../styles/design-tokens";
+import { Engagement } from "../../utils/collectionSocial";
+import LikeButton from "./LikeButton";
+import CommentThread from "./CommentThread";
+
+/** Likes and comments in the viewer, on the collection page (not on artist pages). */
+export interface ViewerSocial {
+  username: string;
+  engagement: (photo: PublicPhoto) => Engagement;
+  onLike: (photo: PublicPhoto) => void;
+  onCommentCountChange: (photo: PublicPhoto, delta: number) => void;
+}
 
 /**
  * A larger view of one public photo. Left and right arrow keys (or the buttons) move through
@@ -18,12 +29,14 @@ const PhotoViewer = ({
   onIndexChange,
   onClose,
   onReport,
+  social,
 }: {
   photos: PublicPhoto[];
   index: number | null;
   onIndexChange: (index: number) => void;
   onClose: () => void;
   onReport: (photo: PublicPhoto) => void;
+  social?: ViewerSocial;
 }) => {
   const photo = index === null ? null : photos[index] ?? null;
   const heading = useRef<HTMLHeadingElement>(null);
@@ -108,6 +121,24 @@ const PhotoViewer = ({
             <dt>Added</dt>
             <dd>{new Date(photo.createdAt).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}</dd>
           </Box>
+          {social && (() => {
+            const e = social.engagement(photo);
+            return (
+              <>
+                <Box>
+                  <LikeButton liked={e.likedByMe} count={e.likeCount} what="this photo" onClick={() => social.onLike(photo)} />
+                </Box>
+                <CommentThread
+                  key={photo.id}
+                  username={social.username}
+                  photoId={photo.id}
+                  heading={e.commentCount ? `Comments (${e.commentCount})` : "Comments"}
+                  small
+                  onCountChange={(delta) => social.onCommentCountChange(photo, delta)}
+                />
+              </>
+            );
+          })()}
           <Box sx={{ mt: "auto", pt: "8px" }}>
             <Box component="button" type="button" onClick={() => onReport(photo)} sx={styles.linkButton}>
               Report this photo

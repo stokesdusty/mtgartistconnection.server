@@ -27,6 +27,7 @@ const PREFERENCE_LABELS = {
   allArtistUpdates: "Get updates for every artist, not just ones you follow",
   localSigningEvents: "Receive local signing event notifications",
   newArtistNotifications: "Receive new artist notifications",
+  collectionActivity: "Likes and comments on your public collection",
 } as const;
 
 const Settings = () => {
@@ -46,6 +47,7 @@ const Settings = () => {
     allArtistUpdates: false,
     localSigningEvents: false,
     newArtistNotifications: false,
+    collectionActivity: false,
   });
   const [preferencesSuccess, setPreferencesSuccess] = useState("");
   const [preferencesError, setPreferencesError] = useState("");
@@ -69,6 +71,7 @@ const Settings = () => {
         allArtistUpdates: userData.me.emailPreferences.allArtistUpdates || false,
         localSigningEvents: userData.me.emailPreferences.localSigningEvents || false,
         newArtistNotifications: userData.me.emailPreferences.newArtistNotifications || false,
+        collectionActivity: userData.me.emailPreferences.collectionActivity || false,
       });
     }
   }, [userData]);
@@ -139,6 +142,7 @@ const Settings = () => {
           allArtistUpdates: emailPreferences.allArtistUpdates,
           localSigningEvents: emailPreferences.localSigningEvents,
           newArtistNotifications: emailPreferences.newArtistNotifications,
+          collectionActivity: emailPreferences.collectionActivity,
         },
       });
 
@@ -198,7 +202,8 @@ const Settings = () => {
               Email preferences
             </Box>
             <Box component="p" sx={styles.sectionIntro}>
-              Choose which emails you get from MtG Artist Connection.
+              Choose which emails you get from MtG Artist Connection. Updates come together in one email each morning
+              (8 AM Pacific), and only on days with something new. Every email has a link to unsubscribe.
             </Box>
 
             <Message error={preferencesError} success={preferencesSuccess} />

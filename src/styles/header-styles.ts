@@ -130,6 +130,9 @@ export const headerStyles: Record<string, SystemStyleObject<Theme>> = {
     fontVariantNumeric: 'tabular-nums',
   },
   // On the small-screen menu button, the count sits on the corner.
+  bellUnread: {
+    color: vault.accentText,
+  },
   reviewDot: {
     position: 'absolute',
     top: -6,

@@ -50,7 +50,7 @@ const PrivacyPolicy = () => {
             marginBottom: spacing.xxl,
             textAlign: 'center'
           }}>
-            Last Updated: December 28, 2026
+            Last Updated: December 30, 2026
           </Typography>
 
           <Typography sx={contentPageStyles.paragraph}>
@@ -67,8 +67,10 @@ const PrivacyPolicy = () => {
             <li>Your email address, which you give us when you create an account. We don't ask for your real name. If you created your account before we stopped asking, we still have the name you gave then, but it isn't shown to anyone, including you.</li>
             <li>Usage information about your activity on our website</li>
             <li>A public username you choose, and the signing events you mark that you're going to, including which of those events you choose to show your username for</li>
-            <li>Photos of your cards that you choose to upload, with the details you add to them (the card, whether it's signed, altered or a painted artist proof, where it was signed or who made it, a note, the artists it's linked to, and who can see it)</li>
+            <li>Photos of your cards that you choose to upload, with the details you add to them (the card, whether it's signed, altered or an artist proof, where it was signed or who made it, a note, the artists it's linked to, who can see it, and the folder and order you put it in)</li>
             <li>Whether your public collection page is on, and the short bio you choose to show on it</li>
+            <li>Likes and comments you leave on public collections and their photos</li>
+            <li>Notifications we keep for you about likes and comments on your own public collection</li>
             <li>Reports you send us about a public collection or photo, with the reason you give</li>
             <li>Signing reports you choose to submit about artists' prices. These are linked to your account so you can manage them and so we can prevent abuse, but they are shown publicly without your name or any other identifying information</li>
             <li>Device information including your IP address, browser type, and operating system</li>
@@ -100,8 +102,9 @@ const PrivacyPolicy = () => {
           <Box component="ul" sx={{ paddingLeft: spacing.xxl, marginBottom: spacing.lg, '& li': { marginBottom: spacing.sm, color: colors.text.secondary, lineHeight: 1.6 } }}>
             <li>The photo</li>
             <li>The card's details: its name, set and collector number, the artist credited on the card, and the artists on our site it's linked to</li>
-            <li>Whether it's a signed card, an altered card or a painted artist proof, where it was signed or who altered or painted it, and any note you add</li>
+            <li>Whether it's a signed card, an altered card or an artist proof, where it was signed or who altered or painted it, and any note you add</li>
             <li>Who can see it, whether it has been approved, and the reason if it was declined</li>
+            <li>The folder you put it in, if any, and where it sits in the order you choose</li>
           </Box>
           <Typography sx={contentPageStyles.paragraph}>
             Photos are linked to your account, and are shown to other people only with your username. We don't keep the file you upload. We resize it and save a new copy without the location data, camera details and other information stored in the original file.
@@ -123,13 +126,29 @@ const PrivacyPolicy = () => {
             Public Collection Page
           </Typography>
           <Typography sx={contentPageStyles.paragraph}>
-            Your public collection page is off unless you turn it on, under Public collection on the Your collection page, and you need a username first. While it's on, anyone can see it at www.mtgartistconnection.com/u/your-username, including people who don't have an account. It shows your username, your bio if you add one, how many approved photos you have of each kind, and your approved photos with their details. Your approved photos are also shown on the pages of the artists they're linked to.
+            Your public collection page is off unless you turn it on, under Public collection on the Your collection page, and you need a username first. While it's on, anyone can see it at www.mtgartistconnection.com/u/your-username, including people who don't have an account. It shows your username, your bio if you add one, how many approved photos you have of each kind, your approved photos with their details in the order you choose, and the names of your folders that have approved photos in them. It also shows how many people have liked the page and each photo, and the comments people leave (see below). Your approved photos are also shown on the pages of the artists they're linked to. While it's on, your page is also listed at www.mtgartistconnection.com/collections, which anyone can see, with your username, bio, number of approved photos and the first one in your order.
           </Typography>
           <Typography sx={contentPageStyles.paragraph}>
-            Your bio can be up to 240 characters and can't include emails, phone numbers, addresses or links. When you use Copy link, you get www.mtgartistconnection.com/c/your-username. If you share that link somewhere like Discord, the preview shows your username, your bio, your photo counts and your newest approved photo. The cards you track on Your collection, such as signed cards and your wishlist, aren't shown on your public page.
+            Your bio can be up to 240 characters and can't include emails, phone numbers, addresses or links. When you use Copy link, you get www.mtgartistconnection.com/c/your-username. If you share that link somewhere like Discord, the preview shows your username, your bio, your photo counts and the first approved photo in your order. The cards you track on Your collection, such as signed cards and your wishlist, aren't shown on your public page.
           </Typography>
           <Typography sx={contentPageStyles.paragraph}>
             Turning the page off hides it, removes your photos from artists' pages and deletes their public copies. Copies already loaded by browsers or our content delivery network may still be shown for up to an hour, and link previews for up to a minute.
+          </Typography>
+
+          <Typography variant="h2" sx={contentPageStyles.sectionTitle}>
+            Likes, Comments and Notifications
+          </Typography>
+          <Typography sx={contentPageStyles.paragraph}>
+            If you're signed in, you can like a public collection page or any photo on it, and leave comments. Comments need a username. We store your account, what you liked or commented on, your comment, and when.
+          </Typography>
+          <Typography sx={contentPageStyles.paragraph}>
+            Anyone who can see the page, including people who aren't signed in, can see how many likes the page and each photo have, and can read the comments, each shown with its author's username and when it was posted. We don't show who liked something, except to the page's owner (see below). Comments can be up to 500 characters and can't include emails, phone numbers, addresses or links.
+          </Typography>
+          <Typography sx={contentPageStyles.paragraph}>
+            You can remove a comment you wrote, and you can remove any comment on your own page or photos. Our admins can remove any comment. To take back a like, select it again. Comments and likes are only shown while the page is public; turning the page off hides them, and turning it back on shows them again. Deleting a photo deletes its likes and comments. Removing a comment deletes it.
+          </Typography>
+          <Typography sx={contentPageStyles.paragraph}>
+            When someone likes or comments on your page or one of your photos, we keep a notification for you, shown under the bell at the top of the site. It shows the usernames of the people who liked or commented (your own activity is left out) and which photo it was about. Only you can see your notifications. Taking back a like removes it from a notification you haven't read yet, and removing a comment removes it from any notification. Notifications are deleted 90 days after the last activity on them. If you turn on "Likes and comments on your public collection" in Settings, the ones you haven't read yet are also listed in your daily update email, with the same usernames; we record when each was emailed so it isn't sent twice.
           </Typography>
 
           <Typography variant="h2" sx={contentPageStyles.sectionTitle}>

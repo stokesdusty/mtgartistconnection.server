@@ -23,6 +23,7 @@ const prefs = {
   localSigningEvents: false,
   newArtistNotifications: false,
   allArtistUpdates: false,
+  collectionActivity: false,
 };
 
 const meMock = (emailPreferences = prefs, followedArtists: string[] = ['Rebecca Guay']): MockedResponse => ({

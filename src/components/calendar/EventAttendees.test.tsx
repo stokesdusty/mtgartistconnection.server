@@ -56,7 +56,7 @@ const currentUserMock = (attendingEvents: string[] = ['e1']): MockedResponse => 
     data: {
       me: {
         ...user,
-        emailPreferences: { siteUpdates: false, artistUpdates: false, localSigningEvents: false, newArtistNotifications: false, allArtistUpdates: false },
+        emailPreferences: { siteUpdates: false, artistUpdates: false, localSigningEvents: false, newArtistNotifications: false, allArtistUpdates: false, collectionActivity: false },
         followedArtists: [], monitoredStates: [], attendingEvents, discordName: '', username: null, usernameChangeableAt: null,
       },
     },

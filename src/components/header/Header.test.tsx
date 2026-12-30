@@ -1,5 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react';
-import { GET_ADMIN_REVIEW_COUNTS } from '../graphql/queries';
+import { GET_ADMIN_REVIEW_COUNTS, GET_UNREAD_NOTIFICATION_COUNT } from '../graphql/queries';
 import { renderWithProviders } from '../../test-utils';
 import Header from './Header';
 import Footer from '../home/Footer';
@@ -42,6 +42,25 @@ describe('Header', () => {
     expect(screen.getByText('Your Collection')).toBeInTheDocument();
     expect(screen.queryByText('Add Artist')).toBeNull();
     expect(screen.queryByText('Review Photos')).toBeNull();
+  });
+
+  const unreadMocks = (n: number) => Array.from({ length: 3 }, () => ({
+    request: { query: GET_UNREAD_NOTIFICATION_COUNT },
+    result: { data: { unreadNotificationCount: n } },
+  }));
+
+  it('shows the notifications bell with the number unread, only when signed in', async () => {
+    renderWithProviders(<Header />, { preloadedState: loggedIn, mocks: unreadMocks(3) });
+    expect(await screen.findByRole('link', { name: 'Notifications, 3 new' })).toHaveAttribute('href', '/notifications');
+    expect(screen.getByRole('link', { name: 'Notifications, 3 new' })).toHaveTextContent('3');
+  });
+
+  it('shows a plain bell with nothing unread, and none signed out', async () => {
+    const { unmount } = renderWithProviders(<Header />, { preloadedState: loggedIn, mocks: unreadMocks(0) });
+    expect(await screen.findByRole('link', { name: 'Notifications' })).toBeInTheDocument();
+    unmount();
+    renderWithProviders(<Header />, { preloadedState: loggedOut });
+    expect(screen.queryByRole('link', { name: /Notifications/ })).toBeNull();
   });
 
   const admin = {

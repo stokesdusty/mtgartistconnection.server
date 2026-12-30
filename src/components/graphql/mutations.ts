@@ -154,14 +154,16 @@ export const UPDATE_EMAIL_PREFERENCES = gql`
         $artistUpdates:Boolean!,
         $localSigningEvents:Boolean!,
         $newArtistNotifications:Boolean!,
-        $allArtistUpdates:Boolean
+        $allArtistUpdates:Boolean,
+        $collectionActivity:Boolean
     ){
         updateEmailPreferences(
             siteUpdates: $siteUpdates,
             artistUpdates: $artistUpdates,
             localSigningEvents: $localSigningEvents,
             newArtistNotifications: $newArtistNotifications,
-            allArtistUpdates: $allArtistUpdates
+            allArtistUpdates: $allArtistUpdates,
+            collectionActivity: $collectionActivity
         ){
             success
             message
@@ -180,6 +182,7 @@ export const SET_ALL_ARTIST_UPDATES = gql`
                 localSigningEvents
                 newArtistNotifications
                 allArtistUpdates
+                collectionActivity
             }
         }
     }
@@ -1018,6 +1021,45 @@ export const SET_COLLECTION_PROFILE = gql`
             bio
             collectionPublic
             checklistPublic
+        }
+    }
+`;
+
+// Leave out ids to mark all of them. Returns how many are still unread.
+export const MARK_NOTIFICATIONS_READ = gql`
+    mutation markNotificationsRead($ids: [ID!]) {
+        markNotificationsRead(ids: $ids)
+    }
+`;
+
+// liked false takes a like back.
+export const LIKE_COLLECTION = gql`
+    mutation likeCollection($username: String!, $photoId: ID, $liked: Boolean!) {
+        likeCollection(username: $username, photoId: $photoId, liked: $liked) {
+            likeCount
+            likedByMe
+        }
+    }
+`;
+
+export const ADD_COLLECTION_COMMENT = gql`
+    mutation addCollectionComment($username: String!, $photoId: ID, $body: String!) {
+        addCollectionComment(username: $username, photoId: $photoId, body: $body) {
+            id
+            username
+            body
+            createdAt
+            canDelete
+        }
+    }
+`;
+
+// By its author, the collection's owner or an admin.
+export const DELETE_COLLECTION_COMMENT = gql`
+    mutation deleteCollectionComment($id: ID!) {
+        deleteCollectionComment(id: $id) {
+            success
+            message
         }
     }
 `;

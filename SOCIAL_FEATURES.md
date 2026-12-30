@@ -60,6 +60,7 @@
 - reportCollection: 10 per user per day; one open report per reporter per collection or
   photo.
 - Username changes: once every 30 days.
+- Comments: 50 per user per day, up to 500 characters, no contact details.
 - publicCollection and eventAttendees: 120 per IP per minute.
 
 ## API
@@ -135,6 +136,37 @@ Folders and order (after Part 3)
 - Approved photos only have a public copy while the owner's collection is public: approval
   copies only then, turning the collection on copies approved photos, and turning it off
   deletes the copies. Public queries also check the setting.
+
+## Likes and comments
+- Signed-in members can like a public collection and any photo in it (one like each), and
+  comment on either. Anyone can read comments and see counts; comments show the author's
+  username, so commenting needs one.
+- A comment can be removed by its author, the collection's owner or an admin, even after the
+  collection goes private. Deleting a photo deletes its likes and comments.
+- Everything goes through publicOwner(): a collection that's off shows and takes none.
+- query collectionComments(username, photoId, offset): { comments { id username body
+  createdAt canDelete } hasMore }, 50 a page, oldest first
+- mutations likeCollection(username, photoId, liked): { likeCount likedByMe },
+  addCollectionComment(username, photoId, body), deleteCollectionComment(id)
+- publicCollection, and each of its photos, has likeCount, commentCount and likedByMe.
+  Artist pages show neither.
+- query publicCollectionPhoto(username, photoId): one public photo with its counts, for
+  /u/<username>?photo=<id> links to a photo that isn't on the first page.
+
+## Notifications
+- In-app only. The owner gets one for each new like (not re-likes) and comment on their
+  collection or a photo; never for their own. While unread, activity on the same thing is
+  grouped into one ("bob and 2 others liked your photo"); once read, new activity starts a
+  new one. Kept 90 days after the last activity (TTL index).
+- Taking back a like removes it from an unread notification; removing a comment removes it
+  from any notification (and the notification, if nothing's left). Deleting a photo deletes
+  its notifications.
+- query myNotifications(offset): { username unreadCount hasMore notifications { id type
+  photoId cardName actors actorCount read updatedAt } }, 30 a page, newest activity first
+- query unreadNotificationCount (0 signed out); mutation markNotificationsRead(ids) marks
+  them all when ids is left out, and returns how many are still unread.
+- Site: a bell in the header with the unread count (polled every 2 minutes and on each page
+  change) linking to /notifications, which marks them all read when opened.
 
 ## Also
 - Update the privacy policy (PrivacyPolicy.tsx) for usernames, public collections,

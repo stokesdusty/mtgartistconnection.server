@@ -1,17 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { NetworkStatus, useQuery } from "@apollo/client";
+import { NetworkStatus, useMutation, useQuery } from "@apollo/client";
 import { useSelector } from "react-redux";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Box } from "@mui/material";
-import { Check, LinkSimple, Flag } from "@phosphor-icons/react";
+import { ChatCircle, Check, LinkSimple, Flag } from "@phosphor-icons/react";
 import { RootState } from "../../store/store";
-import { GET_PUBLIC_COLLECTION } from "../graphql/queries";
+import { GET_PUBLIC_COLLECTION, GET_PUBLIC_COLLECTION_PHOTO } from "../graphql/queries";
+import { COMMENTS_ANCHOR, PHOTO_PARAM } from "../../utils/notifications";
 import PageMeta from "../shared/PageMeta";
 import MonoLabel from "../shared/MonoLabel";
 import FilterChip from "../shared/FilterChip";
 import EmptyState from "../shared/EmptyState";
 import PhotoViewer from "./PhotoViewer";
 import ReportDialog, { ReportTarget } from "./ReportDialog";
+import LikeButton from "./LikeButton";
+import CommentThread from "./CommentThread";
+import { LIKE_COLLECTION } from "../graphql/mutations";
+import { countLabel, Engagement, targetKey } from "../../utils/collectionSocial";
 import PhotoSizeToggle, { usePhotoSize } from "./PhotoSizeToggle";
 import { kindLabel } from "../../utils/collectionPhotos";
 import { apiErrorMessage } from "../../utils/apiErrors";
@@ -59,6 +64,14 @@ const PublicCollection = () => {
   const tiles = useRef(new Map<string, HTMLButtonElement>());
   // Where focus goes when the report dialog closes.
   const reportReturn = useRef<HTMLElement | null>(null);
+  // Likes and comment counts changed on this visit, by target (the photo's id or "collection").
+  // They win over what the page loaded, which may be from before the change.
+  const [engagementChanges, setEngagementChanges] = useState<Record<string, Engagement>>({});
+  const [liking, setLiking] = useState<Set<string>>(() => new Set());
+  const [socialError, setSocialError] = useState<string | null>(null);
+  const [likeCollection] = useMutation(LIKE_COLLECTION);
+  // A photo linked to directly (?photo=, from a notification) that isn't among those loaded.
+  const [linkedId, setLinkedId] = useState<string | null>(null);
 
   const { data, previousData, error, loading, fetchMore, networkStatus, refetch } = useQuery(GET_PUBLIC_COLLECTION, {
     variables: { username, kind: filter === "all" ? null : filter, folder: folderParam, offset: 0, limit: COLLECTION_PAGE_SIZE },
@@ -90,6 +103,31 @@ const PublicCollection = () => {
     setSearchParams(next, { replace: true });
   }, [pendingReport, isLoggedIn, data, photos, searchParams, setSearchParams]);
 
+  // A link to one photo opens it: from the page if it's loaded, otherwise on its own.
+  const photoParam = searchParams.get(PHOTO_PARAM);
+  useEffect(() => {
+    if (!photoParam || !data?.publicCollection) return;
+    const index = photos.findIndex((p) => p.id === photoParam);
+    if (index >= 0) setViewing(index);
+    else setLinkedId(photoParam);
+    const next = new URLSearchParams(searchParams);
+    next.delete(PHOTO_PARAM);
+    setSearchParams(next, { replace: true });
+  }, [photoParam, data, photos, searchParams, setSearchParams]);
+  const { data: linkedData } = useQuery(GET_PUBLIC_COLLECTION_PHOTO, {
+    variables: { username, photoId: linkedId },
+    skip: !linkedId,
+  });
+  const linkedPhoto: PublicPhoto | null = linkedId ? linkedData?.publicCollectionPhoto ?? null : null;
+
+  // A link to the comments scrolls to them once the page is there.
+  const hasCollection = !!collection;
+  useEffect(() => {
+    if (location.hash === `#${COMMENTS_ANCHOR}` && hasCollection) {
+      document.getElementById(COMMENTS_ANCHOR)?.scrollIntoView?.({ block: "start" });
+    }
+  }, [location.hash, hasCollection]);
+
   const startReport = (target: ReportTarget, from: HTMLElement | null) => {
     if (!isLoggedIn) {
       const back = `${location.pathname}?${REPORT_PARAM}=${encodeURIComponent(target.photoId ?? PAGE_REPORT)}`;
@@ -98,6 +136,48 @@ const PublicCollection = () => {
     }
     reportReturn.current = from;
     setReporting(target);
+  };
+
+  const engagementOf = useCallback(
+    (key: string, loaded: Partial<Engagement> | undefined): Engagement =>
+      engagementChanges[key] ?? { likeCount: loaded?.likeCount ?? 0, commentCount: loaded?.commentCount ?? 0, likedByMe: loaded?.likedByMe ?? false },
+    [engagementChanges],
+  );
+
+  const toggleLike = async (photoId: string | null, current: Engagement) => {
+    if (!isLoggedIn) {
+      navigate(`/auth?redirect=${encodeURIComponent(location.pathname + location.search)}`);
+      return;
+    }
+    const key = targetKey(photoId);
+    if (liking.has(key)) return;
+    const liked = !current.likedByMe;
+    setSocialError(null);
+    setLiking((s) => new Set(s).add(key));
+    // Shown straight away, then settled by the answer.
+    setEngagementChanges((all) => ({ ...all, [key]: { ...current, likedByMe: liked, likeCount: Math.max(0, current.likeCount + (liked ? 1 : -1)) } }));
+    try {
+      const result = await likeCollection({ variables: { username, photoId, liked } });
+      const answer = result.data?.likeCollection;
+      if (answer) setEngagementChanges((all) => ({ ...all, [key]: { ...(all[key] ?? current), likeCount: answer.likeCount, likedByMe: answer.likedByMe } }));
+    } catch (err) {
+      setEngagementChanges((all) => ({ ...all, [key]: current }));
+      setSocialError(apiErrorMessage(err, "Couldn't save your like. Try again."));
+    } finally {
+      setLiking((s) => {
+        const next = new Set(s);
+        next.delete(key);
+        return next;
+      });
+    }
+  };
+
+  const changeCommentCount = (photoId: string | null, loaded: Partial<Engagement> | undefined, delta: number) => {
+    const key = targetKey(photoId);
+    setEngagementChanges((all) => {
+      const current = all[key] ?? engagementOf(key, loaded);
+      return { ...all, [key]: { ...current, commentCount: Math.max(0, current.commentCount + delta) } };
+    });
   };
 
   const closeViewer = useCallback(() => {
@@ -175,6 +255,7 @@ const PublicCollection = () => {
     : `${collection.username}'s collection: ${countText} of signed cards, alters and artist proofs.`;
   const switching = loading && networkStatus !== NetworkStatus.fetchMore && !data;
   const loadingMore = networkStatus === NetworkStatus.fetchMore;
+  const pageEngagement = engagementOf(targetKey(null), collection);
 
   return (
     <Box sx={styles.page}>
@@ -192,6 +273,12 @@ const PublicCollection = () => {
             {collection.bio && <Box component="p" sx={styles.bio}>{collection.bio}</Box>}
           </Box>
           <Box sx={styles.headerActions}>
+            <LikeButton
+              liked={pageEngagement.likedByMe}
+              count={pageEngagement.likeCount}
+              what={`${collection.username}'s collection`}
+              onClick={() => toggleLike(null, pageEngagement)}
+            />
             <Box component="button" type="button" onClick={copyLink} sx={collectionPhotoStyles.secondaryButton}>
               {copied === "ok" ? <Check size={16} aria-hidden /> : <LinkSimple size={16} aria-hidden />}
               {copied === "ok" ? "Link copied" : "Copy link"}
@@ -207,6 +294,7 @@ const PublicCollection = () => {
           </Box>
         </Box>
         <Box aria-live="polite" sx={{ mt: "-16px", mb: "16px", minHeight: 0 }}>
+          {socialError && <Box component="p" role="alert" sx={styles.socialError}>{socialError}</Box>}
           {copied === "failed" && (
             <Box component="p" sx={{ m: 0, fontSize: 13, color: "inherit" }}>
               Couldn't copy. The link is {collectionShareUrl(username)}
@@ -257,6 +345,7 @@ const PublicCollection = () => {
           >
             {photos.map((photo, i) => {
               const credit = creditLine(photo);
+              const e = engagementOf(photo.id, photo);
               return (
                 <Box component="li" key={photo.id} sx={collectionPhotoStyles.tile}>
                   <Box
@@ -284,6 +373,25 @@ const PublicCollection = () => {
                     {!compact && photo.artistName && <Box component="p" sx={collectionPhotoStyles.tileMeta}>{photo.artistName}</Box>}
                     {!compact && credit && <Box component="p" sx={collectionPhotoStyles.tileMeta}>{credit}</Box>}
                     {/* One photo is reported from its larger view; the header's Report covers the page. */}
+                    <Box sx={styles.tileSocial}>
+                      <LikeButton
+                        small
+                        liked={e.likedByMe}
+                        count={e.likeCount}
+                        what={photo.cardName}
+                        onClick={() => toggleLike(photo.id, e)}
+                      />
+                      <Box
+                        component="button"
+                        type="button"
+                        onClick={() => setViewing(i)}
+                        aria-label={`${countLabel(e.commentCount, "comment")} on ${photo.cardName}. Open to read and comment`}
+                        sx={styles.tileCommentCount}
+                      >
+                        <ChatCircle size={14} aria-hidden />
+                        <span aria-hidden>{e.commentCount}</span>
+                      </Box>
+                    </Box>
                   </Box>
                 </Box>
               );
@@ -299,20 +407,36 @@ const PublicCollection = () => {
           </Box>
         )}
 
+        <Box id={COMMENTS_ANCHOR} sx={styles.comments}>
+          <CommentThread
+            username={collection.username}
+            photoId={null}
+            heading={pageEngagement.commentCount ? `Comments (${pageEngagement.commentCount})` : "Comments"}
+            onCountChange={(delta) => changeCommentCount(null, collection, delta)}
+          />
+        </Box>
+
         <Box sx={styles.footer}>
           <span>Photos are approved by an admin before they appear here.</span>
         </Box>
       </Box>
 
       <PhotoViewer
-        photos={photos}
-        index={viewing}
-        onIndexChange={setViewing}
-        onClose={closeViewer}
+        photos={linkedPhoto ? [linkedPhoto] : photos}
+        index={linkedPhoto ? 0 : viewing}
+        onIndexChange={(i) => { if (!linkedPhoto) setViewing(i); }}
+        onClose={linkedPhoto ? () => setLinkedId(null) : closeViewer}
         onReport={(photo) => {
           const tile = tiles.current.get(photo.id) ?? null;
           setViewing(null);
+          setLinkedId(null);
           startReport({ photoId: photo.id, cardName: photo.cardName }, tile);
+        }}
+        social={{
+          username: collection.username,
+          engagement: (photo) => engagementOf(photo.id, photo),
+          onLike: (photo) => toggleLike(photo.id, engagementOf(photo.id, photo)),
+          onCommentCountChange: (photo, delta) => changeCommentCount(photo.id, photo, delta),
         }}
       />
       <ReportDialog

@@ -4,8 +4,9 @@ import { MockedResponse } from '@apollo/client/testing';
 import { useLocation } from 'react-router-dom';
 import PublicCollection from './PublicCollection';
 import { renderWithProviders } from '../../test-utils';
-import { GET_PUBLIC_COLLECTION } from '../graphql/queries';
-import { REPORT_COLLECTION } from '../graphql/mutations';
+import { GET_COLLECTION_COMMENTS, GET_PUBLIC_COLLECTION, GET_PUBLIC_COLLECTION_PHOTO } from '../graphql/queries';
+import { ADD_COLLECTION_COMMENT, DELETE_COLLECTION_COMMENT, LIKE_COLLECTION, REPORT_COLLECTION } from '../graphql/mutations';
+import { CollectionComment } from '../../utils/collectionSocial';
 import { PhotoCounts, PublicFolder, PublicPhoto } from '../../utils/publicCollections';
 
 // /u/:username, the public collection page (SOCIAL_FEATURES.md, Part 3).
@@ -16,7 +17,7 @@ const member = { auth: { isLoggedIn: true, token: 't', refreshToken: 'r', user: 
 const photo = (id: string, extra: Partial<PublicPhoto> = {}): PublicPhoto => ({
   id, kind: 'signed', cardName: `Card ${id}`, artistName: 'Mark Tedin', artistIds: ['ar1'], set: 'lea', collectorNumber: '1',
   creditName: '', signedAt: '', note: '', imageUrl: `https://cdn.test/collection-photos/${id}.jpg`, width: 1000, height: 1400,
-  createdAt: '2026-12-20T00:00:00.000Z', ...extra,
+  createdAt: '2026-12-20T00:00:00.000Z', likeCount: 0, commentCount: 0, likedByMe: false, ...extra,
 });
 const PHOTOS = [
   photo('p1', { cardName: 'Sol Ring', signedAt: 'MagicCon Chicago' }),
@@ -26,12 +27,24 @@ const PHOTOS = [
 const COUNTS = { signed: 30, altered: 1, painted_ap: 1 };
 
 const collectionMock = (
-  { kind = null, folder = null, offset = 0, photos = PHOTOS, hasMore = false, bio = 'Old-border cards, mostly Tedin.', folders = [], counts = COUNTS }:
-  { kind?: string | null; folder?: string | null; offset?: number; photos?: PublicPhoto[]; hasMore?: boolean; bio?: string; folders?: PublicFolder[]; counts?: PhotoCounts } = {},
+  { kind = null, folder = null, offset = 0, photos = PHOTOS, hasMore = false, bio = 'Old-border cards, mostly Tedin.', folders = [], counts = COUNTS,
+    likeCount = 0, commentCount = 0, likedByMe = false }:
+  { kind?: string | null; folder?: string | null; offset?: number; photos?: PublicPhoto[]; hasMore?: boolean; bio?: string; folders?: PublicFolder[]; counts?: PhotoCounts;
+    likeCount?: number; commentCount?: number; likedByMe?: boolean } = {},
 ): MockedResponse => ({
   request: { query: GET_PUBLIC_COLLECTION, variables: { username: 'alice_cards', kind, folder, offset, limit: 24 } },
-  result: { data: { publicCollection: { username: 'alice_cards', bio, counts, total: 32, folders, hasMore, photos } } },
+  result: { data: { publicCollection: { username: 'alice_cards', bio, counts, total: 32, folders, likeCount, commentCount, likedByMe, hasMore, photos } } },
 });
+const comment = (id: string, extra: Partial<CollectionComment> = {}): CollectionComment => ({
+  id, username: 'bob_cards', body: `Comment ${id}`, createdAt: '2026-12-20T00:00:00.000Z', canDelete: false, ...extra,
+});
+const commentsMock = (photoId: string | null, comments: CollectionComment[] = [], hasMore = false): MockedResponse => ({
+  request: { query: GET_COLLECTION_COMMENTS, variables: { username: 'alice_cards', photoId, offset: 0 } },
+  result: { data: { collectionComments: { comments, hasMore } } },
+  maxUsageCount: 5,
+});
+// Empty threads for the page and the usual photos, after any a test gives.
+const EMPTY_THREADS = [null, 'p1', 'p2', 'p3'].map((id) => commentsMock(id));
 const notFoundMock = (username: string): MockedResponse => ({
   request: { query: GET_PUBLIC_COLLECTION, variables: { username, kind: null, folder: null, offset: 0, limit: 24 } },
   result: { errors: [{ message: 'Collection not found.' } as any] },
@@ -48,7 +61,7 @@ const AuthStandIn = () => {
 
 const renderPage = (mocks: MockedResponse[], { state = signedOut as Record<string, unknown>, route = '/u/alice_cards' } = {}) =>
   renderWithProviders(<PublicCollection />, {
-    mocks, route, path: '/u/:username', preloadedState: state,
+    mocks: [...mocks, ...EMPTY_THREADS], route, path: '/u/:username', preloadedState: state,
     extraRoutes: [{ path: '/auth', element: <AuthStandIn /> }],
   });
 
@@ -144,6 +157,7 @@ describe('folders', () => {
   it('lists folders with counts, shows one, and keeps it in the address', async () => {
     renderWithProviders(<><PublicCollection /><LocationProbe /></>, {
       mocks: [
+        ...EMPTY_THREADS,
         collectionMock({ folders: FOLDERS }),
         collectionMock({ folder: 'f1', folders: FOLDERS, counts: FOLDER_COUNTS, photos: [PHOTOS[1], photo('p4', { cardName: 'Mox Pearl', kind: 'altered' })] }),
         collectionMock({ folders: FOLDERS }),
@@ -269,5 +283,152 @@ describe('reporting', () => {
     userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await waitFor(() => expect(button).toHaveFocus());
+  });
+});
+
+
+const likeMock = (photoId: string | null, liked: boolean, likeCount: number): MockedResponse => ({
+  request: { query: LIKE_COLLECTION, variables: { username: 'alice_cards', photoId, liked } },
+  result: { data: { likeCollection: { likeCount, likedByMe: liked } } },
+});
+
+describe('likes', () => {
+  const liked = [photo('p1', { cardName: 'Sol Ring', likeCount: 4, commentCount: 2, likedByMe: true }), PHOTOS[1]];
+
+  it('shows likes and comment counts on the page and each tile', async () => {
+    renderPage([collectionMock({ photos: liked, likeCount: 7, commentCount: 3 })]);
+    const pageLike = await screen.findByRole('button', { name: "Like alice_cards's collection, 7 likes" });
+    expect(pageLike).toHaveAttribute('aria-pressed', 'false');
+    const tiles = within(screen.getByRole('list', { name: "alice_cards's photos" })).getAllByRole('listitem');
+    expect(within(tiles[0]).getByRole('button', { name: 'Like Sol Ring, 4 likes' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(tiles[0]).getByRole('button', { name: /^2 comments on Sol Ring/ })).toBeInTheDocument();
+    expect(within(tiles[1]).getByRole('button', { name: 'Like Llanowar Elves, 0 likes' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Comments (3)' })).toBeInTheDocument();
+  });
+
+  it('sends signed-out visitors to sign in and back to the page', async () => {
+    renderPage([collectionMock()]);
+    userEvent.click(await screen.findByRole('button', { name: /^Like alice_cards's collection/ }));
+    expect(await screen.findByText(/Sign in page/)).toHaveTextContent(`Sign in page?redirect=${encodeURIComponent('/u/alice_cards')}`);
+  });
+
+  it('likes and unlikes the collection and a photo', async () => {
+    renderPage([collectionMock({ photos: liked, likeCount: 7 }), likeMock(null, true, 8), likeMock('p1', false, 3)], { state: member });
+    userEvent.click(await screen.findByRole('button', { name: "Like alice_cards's collection, 7 likes" }));
+    expect(await screen.findByRole('button', { name: "Like alice_cards's collection, 8 likes" })).toHaveAttribute('aria-pressed', 'true');
+    userEvent.click(screen.getByRole('button', { name: 'Like Sol Ring, 4 likes' }));
+    expect(await screen.findByRole('button', { name: 'Like Sol Ring, 3 likes' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('puts a like back and says so when it fails', async () => {
+    renderPage([collectionMock({ likeCount: 7 }), { request: likeMock(null, true, 8).request, result: { errors: [{ message: 'Collection not found.' } as any] } }], { state: member });
+    userEvent.click(await screen.findByRole('button', { name: "Like alice_cards's collection, 7 likes" }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Collection not found.');
+    expect(screen.getByRole('button', { name: "Like alice_cards's collection, 7 likes" })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('likes a photo from its larger view, which shows the same count as the tile', async () => {
+    renderPage([collectionMock({ photos: liked }), likeMock('p2', true, 1)], { state: member });
+    userEvent.click(await screen.findByRole('button', { name: 'View larger: Altered card, Llanowar Elves' }));
+    const dialog = await screen.findByRole('dialog');
+    userEvent.click(within(dialog).getByRole('button', { name: 'Like this photo, 0 likes' }));
+    expect(await within(dialog).findByRole('button', { name: 'Like this photo, 1 like' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Like Llanowar Elves, 1 like', hidden: true })).toBeInTheDocument();
+  });
+});
+
+describe('comments', () => {
+  it('lists the collection’s comments for anyone, and asks signed-out visitors to sign in to comment', async () => {
+    renderPage([collectionMock({ commentCount: 2 }), commentsMock(null, [comment('c1', { body: 'Great binder!' }), comment('c2', { username: null })])]);
+    const thread = await screen.findByRole('region', { name: 'Comments (2)' });
+    expect(await within(thread).findByText('Great binder!')).toBeInTheDocument();
+    expect(within(thread).getByText('bob_cards')).toBeInTheDocument();
+    expect(within(thread).getByText('Former member')).toBeInTheDocument();
+    expect(within(thread).queryByRole('button', { name: /Remove/ })).not.toBeInTheDocument();
+    expect(within(thread).getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', `/auth?redirect=${encodeURIComponent('/u/alice_cards')}`);
+  });
+
+  it('posts a comment and counts it', async () => {
+    renderPage([
+      collectionMock(),
+      { request: { query: ADD_COLLECTION_COMMENT, variables: { username: 'alice_cards', photoId: null, body: 'Lovely Tedins.' } },
+        result: { data: { addCollectionComment: comment('new', { username: 'me_cards', body: 'Lovely Tedins.', canDelete: true }) } } },
+    ], { state: member });
+    expect(await screen.findByText('No comments yet.')).toBeInTheDocument();
+    userEvent.click(screen.getByRole('button', { name: 'Post comment' }));
+    expect(await screen.findByText('Write a comment first.')).toBeInTheDocument();
+    userEvent.type(screen.getByLabelText('Add a comment'), '  Lovely Tedins. ');
+    userEvent.click(screen.getByRole('button', { name: 'Post comment' }));
+    expect(await screen.findByText('Lovely Tedins.')).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Comments (1)" })).toBeInTheDocument();
+    expect(screen.getByLabelText('Add a comment')).toHaveValue('');
+  });
+
+  it('shows why a comment was refused', async () => {
+    renderPage([
+      collectionMock(),
+      { request: { query: ADD_COLLECTION_COMMENT, variables: { username: 'alice_cards', photoId: null, body: 'mail me' } },
+        result: { errors: [{ message: 'Choose a username before commenting. Comments show your username.' } as any] } },
+    ], { state: member });
+    userEvent.type(await screen.findByLabelText('Add a comment'), 'mail me');
+    userEvent.click(screen.getByRole('button', { name: 'Post comment' }));
+    expect(await screen.findByText(/Choose a username before commenting/)).toBeInTheDocument();
+  });
+
+  it('removes a comment the viewer may remove, after asking', async () => {
+    renderPage([
+      collectionMock({ commentCount: 2 }),
+      commentsMock(null, [comment('c1', { body: 'Mine', canDelete: true }), comment('c2', { body: 'Theirs' })]),
+      { request: { query: DELETE_COLLECTION_COMMENT, variables: { id: 'c1' } }, result: { data: { deleteCollectionComment: { success: true, message: null } } } },
+    ], { state: member });
+    expect(await screen.findByText('Mine')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^Remove comment/ })).toHaveLength(1);
+    userEvent.click(screen.getByRole('button', { name: 'Remove comment by bob_cards' }));
+    userEvent.click(await screen.findByRole('button', { name: 'Yes, remove' }));
+    await waitFor(() => expect(screen.queryByText('Mine')).not.toBeInTheDocument());
+    expect(screen.getByText('Theirs')).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Comments (1)" })).toBeInTheDocument();
+  });
+
+  it('shows a photo’s own comments in its larger view and counts new ones on the tile', async () => {
+    renderPage([
+      collectionMock({ photos: [photo('p1', { cardName: 'Sol Ring', commentCount: 1 })] }),
+      commentsMock('p1', [comment('c9', { body: 'Crisp signature' })]),
+      { request: { query: ADD_COLLECTION_COMMENT, variables: { username: 'alice_cards', photoId: 'p1', body: 'Agreed!' } },
+        result: { data: { addCollectionComment: comment('c10', { body: 'Agreed!', canDelete: true }) } } },
+    ], { state: member });
+    userEvent.click(await screen.findByRole('button', { name: /^1 comment on Sol Ring/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText('Crisp signature')).toBeInTheDocument();
+    expect(within(dialog).getByRole('heading', { name: 'Comments (1)' })).toBeInTheDocument();
+    userEvent.type(within(dialog).getByLabelText('Add a comment'), 'Agreed!');
+    userEvent.click(within(dialog).getByRole('button', { name: 'Post comment' }));
+    expect(await within(dialog).findByText('Agreed!')).toBeInTheDocument();
+    expect(await within(dialog).findByRole('heading', { name: 'Comments (2)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^2 comments on Sol Ring/, hidden: true })).toBeInTheDocument();
+  });
+});
+
+describe('links to one photo', () => {
+  it('opens a linked photo that is on the page', async () => {
+    renderPage([collectionMock()], { route: '/u/alice_cards?photo=p2' });
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('heading', { name: 'Llanowar Elves' })).toBeInTheDocument();
+    expect(within(dialog).getByText('Photo 2 of 3')).toBeInTheDocument();
+  });
+
+  it('fetches and opens a linked photo that is not on the first page', async () => {
+    renderPage([
+      collectionMock(),
+      { request: { query: GET_PUBLIC_COLLECTION_PHOTO, variables: { username: 'alice_cards', photoId: 'old1' } },
+        result: { data: { publicCollectionPhoto: photo('old1', { cardName: 'Black Lotus', likeCount: 2 }) } } },
+      commentsMock('old1'),
+    ], { route: '/u/alice_cards?photo=old1' });
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('heading', { name: 'Black Lotus' })).toBeInTheDocument();
+    expect(within(dialog).getByText('Photo 1 of 1')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Like this photo, 2 likes' })).toBeInTheDocument();
+    userEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 });
