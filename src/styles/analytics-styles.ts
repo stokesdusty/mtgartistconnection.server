@@ -63,7 +63,7 @@ export const analyticsStyles: Record<string, SystemStyleObject<Theme>> = {
     display: 'grid',
     gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
     gap: '12px',
-    marginBottom: '20px',
+    // Each TileGroup sets its own column count; these media rules still win on smaller screens.
     [vaultMedia.tablet]: { gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' },
     [vaultMedia.mobile]: { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '8px' },
   },
@@ -141,25 +141,55 @@ export const analyticsStyles: Record<string, SystemStyleObject<Theme>> = {
     [vaultMedia.tablet]: { gridTemplateColumns: '1fr' },
   },
 
-  // ─── User activity section ─────────────────────────────────────────────────
-  sectionLabel: {
-    display: 'block',
-    margin: '12px 0 12px',
+  // ─── Tabs ──────────────────────────────────────────────────────────────────
+  tabs: {
+    display: 'flex',
+    gap: '4px',
+    overflowX: 'auto',
+    scrollbarWidth: 'none',
+    '&::-webkit-scrollbar': { display: 'none' },
+    borderBottom: `1px solid ${vault.line}`,
+    marginBottom: '20px',
   },
-  socialNote: {
-    margin: '0 0 14px',
+  tab: {
+    flex: 'none',
+    padding: '10px 14px',
+    marginBottom: '-1px',
+    border: 'none',
+    borderBottom: '2px solid transparent',
+    background: 'none',
+    color: vault.muted,
+    font: 'inherit',
+    fontSize: 14,
+    fontWeight: 500,
+    whiteSpace: 'nowrap',
+    cursor: 'pointer',
+    borderRadius: '6px 6px 0 0',
+    '&:hover': { color: vault.fg, backgroundColor: vault.chip },
+    ...focusRing,
+    [vaultMedia.mobile]: { padding: '10px 10px', fontSize: 13 },
+  },
+  tabActive: {
+    color: vault.fg,
+    borderBottomColor: vault.accent,
+  },
+  tabPanel: {
+    outline: 'none',
+  },
+  tabNote: {
+    margin: '0 0 20px',
     maxWidth: 720,
     fontSize: 14,
     lineHeight: 1.5,
     color: vault.muted,
   },
-  activityTiles: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
-    gap: '12px',
-    marginBottom: '20px',
-    [vaultMedia.tablet]: { gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' },
-    [vaultMedia.mobile]: { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '8px' },
+  tileGroup: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '10px',
+  },
+  tileGroupLabel: {
+    display: 'block',
   },
 
   // ─── Column chart ──────────────────────────────────────────────────────────

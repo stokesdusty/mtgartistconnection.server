@@ -548,6 +548,17 @@ export const GET_SOCIAL_STATS = gql`
     }
 `;
 
+// Admin: the daily updates email. Keys are "daily_email_sent", "section:<name>",
+// "unsubscribed:<kind>" (in the range) and "subscribers:<setting>" (now).
+export const GET_EMAIL_STATS = gql`
+    query emailStats($range: String) {
+        emailStats(range: $range) {
+            key
+            count
+        }
+    }
+`;
+
 export const GET_ACTIVITY_STATS = gql`
     query activityStats($range: String, $type: String) {
         activityStats(range: $range, type: $type) {
