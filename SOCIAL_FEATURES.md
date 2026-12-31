@@ -11,10 +11,16 @@
     or later) doesn't start the wait, so a typo can be fixed straight away; saving the same
     name again doesn't count as a change. `me.usernameChangeableAt` says when the next
     change is allowed (null if now).
-- Attendee names: off by default, chosen per event. Only signed-in people who marked
-  "I'm going" to that event can see them. Everyone else sees only the count, as today.
-  Unmarking "I'm going" turns name sharing off. Once the event has ended, no names are
-  returned.
+- Attendee names: on by default. Marking "I'm going" (newly, to an event that hasn't
+  ended) adds the event to sharedEvents if the user has a username and
+  `shareNameWhenGoing` isn't false (missing counts as on). Choosing a first username shares
+  the events already marked. "Hide my name" removes one event and stays hidden if they tap
+  "going" again; unmarking and re-marking shares it again. The Settings switch
+  (setShareNameWhenGoing) on: shares every event they're going to; off: clears
+  sharedEvents and stops automatic sharing (single events can still be shared by hand).
+  Only signed-in people who marked "I'm going" to that event can see names. Everyone else
+  sees only the count. Unmarking "I'm going" turns name sharing off. Once the event has
+  ended, no names are returned.
   - "Ended" means from 00:00 UTC two days after the event's endDate (endDate has no time
     zone, so this is after the end date everywhere).
   - setEventAttendance(attending: false) also removes the event from sharedEvents.

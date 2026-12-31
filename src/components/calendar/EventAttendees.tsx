@@ -33,7 +33,8 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 /**
  * The "Attendees" tab. Names are only shown to signed-in people who are going, and only
- * for attendees who chose to show theirs for this event; everyone else sees the count.
+ * for attendees showing theirs for this event (on when they mark going, unless they turned
+ * that off in Settings or hid it here); everyone else sees the count.
  */
 const EventAttendees = ({ eventId, isLoggedIn, isAttending, goingCount, onAttend, attendError }: EventAttendeesProps) => {
   if (!isLoggedIn || !isAttending) {
@@ -46,7 +47,8 @@ const EventAttendees = ({ eventId, isLoggedIn, isAttending, goingCount, onAttend
         )}
         <Box component="p" sx={styles.attendeesIntro}>
           Names are only shown to signed-in people who have marked that they're going. Mark yourself as going to
-          see who else will be there, then choose whether to show your own name.
+          see who else will be there. Your username will be shown to them too; you can hide it here or turn that
+          off in Settings.
         </Box>
         <Box
           component="button"
@@ -224,7 +226,8 @@ function SharePanel({ eventId, loading, loadFailed, onRetry, username, sharing, 
             You're showing your username, <strong>{username}</strong>. Only signed-in people who've marked they're
             going to this event can see it
             {othersGoing !== undefined ? ` (${plural(othersGoing, 'other person', 'other people')} right now)` : ''}.
-            It's hidden from everyone once the event ends.
+            It's hidden from everyone once the event ends. To stop showing it for every event you mark going,
+            turn it off in <RouterLink to="/settings">Settings</RouterLink>.
           </Box>
           {error && <Box component="p" role="alert" sx={styles.shareError}>{error}</Box>}
           <Box component="button" type="button" onClick={() => change(false)} disabled={busy} sx={styles.outlineButton}>

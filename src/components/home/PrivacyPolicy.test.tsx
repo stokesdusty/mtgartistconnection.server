@@ -6,13 +6,14 @@ import { renderWithProviders } from '../../test-utils';
 
 it('explains what is stored for card photos, who sees them and how to delete them', () => {
   renderWithProviders(<PrivacyPolicy />);
-  expect(screen.getByText('Last Updated: December 30, 2026')).toBeInTheDocument();
+  expect(screen.getByText('Last Updated: December 31, 2026')).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Card Photos' })).toBeInTheDocument();
   expect(screen.getByText(/the artist credited on the card, and the artists on our site it's linked to/)).toBeInTheDocument();
   expect(screen.getByText(/without the location data, camera details and other information/)).toBeInTheDocument();
   expect(screen.getByText(/our admins see the photo, its details and your username so they can review it/)).toBeInTheDocument();
   expect(screen.getByText(/Your email address and other account details are never shown with a photo/)).toBeInTheDocument();
   expect(screen.getByText(/find it under Your photos and choose Delete/)).toBeInTheDocument();
+  expect(screen.getByText(/This is on by default. You can turn it off for all events in Settings/)).toBeInTheDocument();
   expect(screen.getByText(/sends what you type to Scryfall/)).toBeInTheDocument();
 });
 

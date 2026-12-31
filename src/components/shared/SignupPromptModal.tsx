@@ -110,7 +110,7 @@ const SignupPromptModal = () => {
       </Box>
 
       <Box component="p" sx={styles.footnote}>
-        All emails are opt-in. We never sell your data or share your email address.
+        You can turn off any email in Settings. We never sell your data or share your email address.
       </Box>
 
       <Box sx={styles.actions}>

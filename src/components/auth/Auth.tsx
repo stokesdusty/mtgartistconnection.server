@@ -157,7 +157,7 @@ const Auth = () => {
                     {isSignup && (
                         <Box sx={styles.signupInfo}>
                             <Box component="p" sx={styles.signupInfoText}>
-                                Create an account to receive optional email updates about:
+                                Create an account to get a daily email about:
                             </Box>
                             <Box component="ul" sx={styles.signupInfoList}>
                                 <li><Check size={14} weight="bold" aria-hidden />Your favorite artists (when they have new events or information added)</li>
@@ -165,7 +165,7 @@ const Auth = () => {
                                 <li><Check size={14} weight="bold" aria-hidden />Site updates and new features</li>
                             </Box>
                             <Box component="p" sx={styles.signupInfoFootnote}>
-                                All notifications are opt-in. We will never sell your data or share your email address with anyone.
+                                Emails are on when you sign up, and you can turn any of them off in Settings or with the unsubscribe link in each one. We will never sell your data or share your email address with anyone.
                             </Box>
                         </Box>
                     )}

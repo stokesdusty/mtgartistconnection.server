@@ -11,7 +11,7 @@ import { Navigate } from "react-router-dom";
 import { RootState } from "../../store/store";
 import { login } from "../../store/auth-slice";
 import { useMutation, useQuery } from "@apollo/client";
-import { UPDATE_PASSWORD, UPDATE_EMAIL_PREFERENCES, UPDATE_DISCORD_NAME, SET_USERNAME } from "../graphql/mutations";
+import { UPDATE_PASSWORD, UPDATE_EMAIL_PREFERENCES, UPDATE_DISCORD_NAME, SET_USERNAME, SET_SHARE_NAME_WHEN_GOING } from "../graphql/mutations";
 import { formatChangeDate, normalizeUsername, usernameError } from "../../utils/usernames";
 import { GET_CURRENT_USER } from "../graphql/queries";
 import { settingsStyles as styles } from "../../styles/settings-styles";
@@ -194,6 +194,11 @@ const Settings = () => {
             changeableAt={userData?.me?.usernameChangeableAt ?? null}
           />
 
+          <GoingListPanel
+            initial={userData?.me?.shareNameWhenGoing !== false}
+            hasUsername={!!userData?.me?.username}
+          />
+
           <DiscordNamePanel initial={userData?.me?.discordName ?? ""} />
 
           {/* ── Email preferences ───────────────────────────────────────── */}
@@ -324,8 +329,8 @@ function UsernamePanel({ initial, changeableAt: initialChangeableAt }: { initial
         Public username
       </Box>
       <Box component="p" sx={styles.sectionIntro}>
-        Shown instead of your name when you choose to let other people going to an event see you'll be there.
-        Pick something that isn't your real name or email.
+        Shown instead of your name to other people going to the same events, and on your public collection if you
+        turn it on. Pick something that isn't your real name or email.
       </Box>
       {saved && (
         <Box component="p" sx={styles.sectionIntro}>
@@ -363,6 +368,54 @@ function UsernamePanel({ initial, changeableAt: initialChangeableAt }: { initial
       <Button sx={styles.button} onClick={save} disabled={locked || loading || unchanged}>
         {saved ? "Change Username" : "Save Username"}
       </Button>
+    </Box>
+  );
+}
+
+/**
+ * Whether your username shows on the going list of events you mark going. On by default;
+ * saves as soon as it's switched. Single events can still be hidden on their Attendees tab.
+ */
+function GoingListPanel({ initial, hasUsername }: { initial: boolean; hasUsername: boolean }) {
+  const [share, setShare] = useState(initial);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [save, { loading }] = useMutation(SET_SHARE_NAME_WHEN_GOING);
+
+  const toggle = async () => {
+    const next = !share;
+    setShare(next);
+    setError("");
+    setSuccess("");
+    try {
+      await save({ variables: { share: next } });
+      setSuccess(next ? "Your username will show on going lists" : "Your username is hidden on going lists");
+    } catch (err: any) {
+      setShare(!next);
+      setError(apiErrorMessage(err, "Couldn't save that. Please try again."));
+    }
+  };
+
+  return (
+    <Box component="section" aria-labelledby="settings-going" sx={styles.panel}>
+      <Box component="h2" id="settings-going" sx={styles.sectionTitle}>
+        Events you're going to
+      </Box>
+      <Box component="p" sx={styles.sectionIntro}>
+        When you mark that you're going to a signing event, your username is shown to the other signed-in people
+        going to it. Nobody else sees it, and it's hidden once the event ends. To hide it for just one event, use
+        "Hide my name" on that event's Attendees tab.
+        {!hasUsername && " You'll need a username first."}
+      </Box>
+      <Message error={error} success={success} />
+      <Box sx={styles.prefList}>
+        <FormControlLabel
+          labelPlacement="start"
+          control={<Switch checked={share} onChange={toggle} disabled={loading} sx={styles.switch} />}
+          label="Show my username to others going to the same events"
+          sx={styles.prefRow}
+        />
+      </Box>
     </Box>
   );
 }

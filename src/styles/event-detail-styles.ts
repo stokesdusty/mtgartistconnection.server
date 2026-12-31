@@ -505,6 +505,7 @@ export const eventDetailStyles: Record<string, SystemStyleObject<Theme>> = {
     lineHeight: 1.5,
     color: vault.muted,
     '& strong': { color: vault.fg, fontWeight: 600 },
+    '& a': { color: vault.accentText },
   },
   shareField: {
     display: 'flex',

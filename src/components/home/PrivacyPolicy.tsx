@@ -50,7 +50,7 @@ const PrivacyPolicy = () => {
             marginBottom: spacing.xxl,
             textAlign: 'center'
           }}>
-            Last Updated: December 30, 2026
+            Last Updated: December 31, 2026
           </Typography>
 
           <Typography sx={contentPageStyles.paragraph}>
@@ -66,7 +66,7 @@ const PrivacyPolicy = () => {
           <Box component="ul" sx={{ paddingLeft: spacing.xxl, marginBottom: spacing.lg, '& li': { marginBottom: spacing.sm, color: colors.text.secondary, lineHeight: 1.6 } }}>
             <li>Your email address, which you give us when you create an account. We don't ask for your real name. If you created your account before we stopped asking, we still have the name you gave then, but it isn't shown to anyone, including you.</li>
             <li>Usage information about your activity on our website</li>
-            <li>A public username you choose, and the signing events you mark that you're going to, including which of those events you choose to show your username for</li>
+            <li>A public username you choose, and the signing events you mark that you're going to, including which of those events your username is shown for</li>
             <li>Photos of your cards that you choose to upload, with the details you add to them (the card, whether it's signed, altered or an artist proof, where it was signed or who made it, a note, the artists it's linked to, who can see it, and the folder and order you put it in)</li>
             <li>Whether your public collection page is on, and the short bio you choose to show on it</li>
             <li>Likes and comments you leave on public collections and their photos</li>
@@ -84,10 +84,10 @@ const PrivacyPolicy = () => {
             You choose a public username when you create an account (or later, in Settings). It is separate from your email address, which we never show to other users. When you mark that you're going to a signing event, other people only see how many people are going, not who.
           </Typography>
           <Typography sx={contentPageStyles.paragraph}>
-            For each event you're going to, you can choose to show your username to other signed-in users who have also marked that they're going to that event. Nobody else can see it, including people who are not signed in. It is off unless you turn it on, and it is no longer shown once the event has ended. If your public collection page is on, your username in that list links to it, with the number of photos on it.
+            When you mark that you're going to an event, your username is shown to other signed-in users who have also marked that they're going to that event. Nobody else can see it, including people who are not signed in, and it is no longer shown once the event has ended. This is on by default. You can turn it off for all events in Settings, or hide your name for a single event. If your public collection page is on, your username in that list links to it, with the number of photos on it.
           </Typography>
           <Typography sx={contentPageStyles.paragraph}>
-            To stop showing your username for an event, open the event's Attendees tab and choose "Hide my name", or unmark "I'm going", which also turns it off. You can change your username in Settings once every 30 days.
+            To stop showing your username for an event, open the event's Attendees tab and choose "Hide my name", or unmark "I'm going". To stop showing it for every event, turn off "Show my username to others going to the same events" in Settings. You can change your username in Settings once every 30 days.
           </Typography>
           <Typography sx={contentPageStyles.paragraph}>
             When you ask to join a group order, its organizer sees your username, and your Discord name if you add one. An organizer can also add someone without an account as a guest, using a name and Discord name the organizer enters. Our admins see the email address and username of a group order's organizer, and of anyone who reports an order.
@@ -148,7 +148,7 @@ const PrivacyPolicy = () => {
             You can remove a comment you wrote, and you can remove any comment on your own page or photos. Our admins can remove any comment. To take back a like, select it again. Comments and likes are only shown while the page is public; turning the page off hides them, and turning it back on shows them again. Deleting a photo deletes its likes and comments. Removing a comment deletes it.
           </Typography>
           <Typography sx={contentPageStyles.paragraph}>
-            When someone likes or comments on your page or one of your photos, we keep a notification for you, shown under the bell at the top of the site. It shows the usernames of the people who liked or commented (your own activity is left out) and which photo it was about. Only you can see your notifications. Taking back a like removes it from a notification you haven't read yet, and removing a comment removes it from any notification. Notifications are deleted 90 days after the last activity on them. If you turn on "Likes and comments on your public collection" in Settings, the ones you haven't read yet are also listed in your daily update email, with the same usernames; we record when each was emailed so it isn't sent twice.
+            When someone likes or comments on your page or one of your photos, we keep a notification for you, shown under the bell at the top of the site. It shows the usernames of the people who liked or commented (your own activity is left out) and which photo it was about. Only you can see your notifications. Taking back a like removes it from a notification you haven't read yet, and removing a comment removes it from any notification. Notifications are deleted 90 days after the last activity on them. Unless you turn off "Likes and comments on your public collection" in Settings, the ones you haven't read yet are also listed in your daily update email, with the same usernames; we record when each was emailed so it isn't sent twice.
           </Typography>
 
           <Typography variant="h2" sx={contentPageStyles.sectionTitle}>
@@ -167,7 +167,7 @@ const PrivacyPolicy = () => {
           <Box component="ul" sx={{ paddingLeft: spacing.xxl, marginBottom: spacing.lg, '& li': { marginBottom: spacing.sm, color: colors.text.secondary, lineHeight: 1.6 } }}>
             <li>Providing and maintaining our website</li>
             <li>Improving our website and user experience</li>
-            <li>Sending you newsletters or updates about artists and events if you have subscribed to our mailing list</li>
+            <li>Sending you a daily email with updates about artists, signing events, new artists and activity on your collection. These are on when you create an account; you can turn any of them off in Settings or with the unsubscribe link in each email</li>
             <li>Analyzing usage patterns and trends</li>
             <li>Complying with legal obligations</li>
           </Box>

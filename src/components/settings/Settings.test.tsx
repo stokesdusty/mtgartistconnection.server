@@ -7,7 +7,7 @@ import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import Settings from './Settings';
 import authReducer from '../../store/auth-slice';
 import { GET_CURRENT_USER } from '../graphql/queries';
-import { SET_USERNAME, UPDATE_DISCORD_NAME, UPDATE_EMAIL_PREFERENCES } from '../graphql/mutations';
+import { SET_SHARE_NAME_WHEN_GOING, SET_USERNAME, UPDATE_DISCORD_NAME, UPDATE_EMAIL_PREFERENCES } from '../graphql/mutations';
 import { GraphQLError } from 'graphql';
 
 const user = { id: 'u1', email: 'test@example.com', name: 'Test User', role: 'user' };
@@ -30,14 +30,14 @@ const prefs = {
 
 const meMock = (
   emailPreferences = prefs,
-  { username = null, usernameChangeableAt = null }: { username?: string | null; usernameChangeableAt?: string | null } = {},
+  { username = null, usernameChangeableAt = null, shareNameWhenGoing = true }: { username?: string | null; usernameChangeableAt?: string | null; shareNameWhenGoing?: boolean } = {},
 ): MockedResponse => ({
   request: { query: GET_CURRENT_USER },
   result: {
     data: {
       me: {
         ...user, emailPreferences, followedArtists: [], monitoredStates: [], attendingEvents: [], discordName: '',
-        username, usernameChangeableAt,
+        username, usernameChangeableAt, shareNameWhenGoing,
       },
     },
   },
@@ -289,5 +289,47 @@ describe('Settings public username', () => {
     userEvent.click(screen.getByRole('button', { name: 'Save Username' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('That username is taken.');
+  });
+});
+
+describe('Settings going lists', () => {
+  const toggle = () => screen.findByRole('checkbox', { name: 'Show my username to others going to the same events' });
+  const shareMock = (share: boolean, error = false): MockedResponse => ({
+    request: { query: SET_SHARE_NAME_WHEN_GOING, variables: { share } },
+    ...(error
+      ? { result: { errors: [new GraphQLError('Server error')] } }
+      : { result: { data: { setShareNameWhenGoing: { id: 'u1', shareNameWhenGoing: share, sharedEvents: [] } } } }),
+  });
+
+  it('is on by default, and turning it off saves straight away', async () => {
+    renderSettings([meMock(prefs, { username: 'quiet_owl' }), shareMock(false)]);
+    const sw = await toggle();
+    expect(sw).toBeChecked();
+    userEvent.click(sw);
+    expect(await screen.findByText('Your username is hidden on going lists')).toBeInTheDocument();
+    expect(sw).not.toBeChecked();
+  });
+
+  it('shows the saved choice and can turn it back on', async () => {
+    renderSettings([meMock(prefs, { username: 'quiet_owl', shareNameWhenGoing: false }), shareMock(true)]);
+    const sw = await toggle();
+    expect(sw).not.toBeChecked();
+    userEvent.click(sw);
+    expect(await screen.findByText('Your username will show on going lists')).toBeInTheDocument();
+    expect(sw).toBeChecked();
+  });
+
+  it('puts the switch back when saving fails', async () => {
+    renderSettings([meMock(prefs, { username: 'quiet_owl' }), shareMock(false, true)]);
+    const sw = await toggle();
+    userEvent.click(sw);
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(sw).toBeChecked();
+  });
+
+  it('says a username is needed first', async () => {
+    renderSettings([meMock()]);
+    await toggle();
+    expect(screen.getByText(/You'll need a username first/)).toBeInTheDocument();
   });
 });

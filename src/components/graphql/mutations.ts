@@ -212,6 +212,7 @@ export const SET_EVENT_ATTENDANCE = gql`
         setEventAttendance(eventId: $eventId, attending: $attending) {
             id
             attendingEvents
+            sharedEvents
         }
     }
 `;
@@ -718,7 +719,18 @@ export const SET_USERNAME = gql`
     }
 `;
 
-// Show (or hide) your username to the other people going to an event.
+// The Settings switch: show your username to others going to every event you mark going.
+export const SET_SHARE_NAME_WHEN_GOING = gql`
+    mutation setShareNameWhenGoing($share: Boolean!) {
+        setShareNameWhenGoing(share: $share) {
+            id
+            shareNameWhenGoing
+            sharedEvents
+        }
+    }
+`;
+
+// Show (or hide) your username to the other people going to one event.
 export const SET_EVENT_NAME_SHARING = gql`
     mutation setEventNameSharing($eventId: ID!, $sharing: Boolean!) {
         setEventNameSharing(eventId: $eventId, sharing: $sharing) {

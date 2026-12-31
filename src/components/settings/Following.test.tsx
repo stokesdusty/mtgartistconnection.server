@@ -40,6 +40,7 @@ const meMock = (emailPreferences = prefs, followedArtists: string[] = ['Rebecca 
         discordName: '',
         username: null,
         usernameChangeableAt: null,
+        shareNameWhenGoing: true,
       },
     },
   },

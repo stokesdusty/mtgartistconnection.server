@@ -57,7 +57,7 @@ const currentUserMock = (attendingEvents: string[] = ['e1']): MockedResponse => 
       me: {
         ...user,
         emailPreferences: { siteUpdates: false, artistUpdates: false, localSigningEvents: false, newArtistNotifications: false, allArtistUpdates: false, collectionActivity: false },
-        followedArtists: [], monitoredStates: [], attendingEvents, discordName: '', username: null, usernameChangeableAt: null,
+        followedArtists: [], monitoredStates: [], attendingEvents, discordName: '', username: null, usernameChangeableAt: null, shareNameWhenGoing: true,
       },
     },
   },
@@ -181,7 +181,7 @@ describe('Attendees tab: not going', () => {
     renderTab([
       ...pageMocks(),
       currentUserMock([]),
-      { request: { query: SET_EVENT_ATTENDANCE, variables: { eventId: 'e1', attending: true } }, result: { data: { setEventAttendance: { id: 'u1', attendingEvents: ['e1'] } } } },
+      { request: { query: SET_EVENT_ATTENDANCE, variables: { eventId: 'e1', attending: true } }, result: { data: { setEventAttendance: { id: 'u1', attendingEvents: ['e1'], sharedEvents: [] } } } },
       countMock(8),
       attendeesMock(8, [{ username: 'gamma_ray' }]),
       sharingMock('me_user'),
